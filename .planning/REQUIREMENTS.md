@@ -103,44 +103,44 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATA-01 | | Pending |
-| DATA-02 | | Pending |
-| DATA-03 | | Pending |
-| DATA-04 | | Pending |
-| DATA-05 | | Pending |
-| DATA-06 | | Pending |
-| ORCH-01 | | Pending |
-| ORCH-02 | | Pending |
-| ORCH-03 | | Pending |
-| ORCH-04 | | Pending |
-| ORCH-05 | | Pending |
-| ORCH-06 | | Pending |
-| ORCH-07 | | Pending |
-| TECH-01 | | Pending |
-| TECH-02 | | Pending |
-| TECH-03 | | Pending |
-| SENT-01 | | Pending |
-| SENT-02 | | Pending |
-| SENT-03 | | Pending |
-| SENT-04 | | Pending |
-| ENSM-01 | | Pending |
-| ENSM-02 | | Pending |
-| ENSM-03 | | Pending |
-| ENSM-04 | | Pending |
-| ENSM-05 | | Pending |
-| BACK-01 | | Pending |
-| BACK-02 | | Pending |
-| BACK-03 | | Pending |
-| BACK-04 | | Pending |
-| BACK-05 | | Pending |
-| BACK-06 | | Pending |
+| DATA-01 | Phase 1 | Pending |
+| DATA-02 | Phase 1 | Pending |
+| DATA-03 | Phase 1 | Pending |
+| DATA-04 | Phase 1 | Pending |
+| DATA-05 | Phase 1 | Pending |
+| DATA-06 | Phase 1 | Pending |
+| ORCH-01 | Phase 2 | Pending |
+| ORCH-02 | Phase 2 | Pending |
+| ORCH-03 | Phase 2 | Pending |
+| ORCH-04 | Phase 2 | Pending |
+| ORCH-05 | Phase 2 | Pending |
+| ORCH-06 | Phase 2 | Pending |
+| ORCH-07 | Phase 2 | Pending |
+| TECH-01 | Phase 3 | Pending |
+| TECH-02 | Phase 3 | Pending |
+| TECH-03 | Phase 3 | Pending |
+| SENT-01 | Phase 4 | Pending |
+| SENT-02 | Phase 4 | Pending |
+| SENT-03 | Phase 4 | Pending |
+| SENT-04 | Phase 4 | Pending |
+| ENSM-01 | Phase 5 | Pending |
+| ENSM-02 | Phase 5 | Pending |
+| ENSM-03 | Phase 5 | Pending |
+| ENSM-04 | Phase 5 | Pending |
+| ENSM-05 | Phase 5 | Pending |
+| BACK-01 | Phase 6 | Pending |
+| BACK-02 | Phase 6 | Pending |
+| BACK-03 | Phase 6 | Pending |
+| BACK-04 | Phase 6 | Pending |
+| BACK-05 | Phase 6 | Pending |
+| BACK-06 | Phase 6 | Pending |
 
 **Coverage:**
 - v1 requirements: 31 total
-- Mapped to phases: 0
-- Unmapped: 31 ⚠️
+- Mapped to phases: 31
+- Unmapped: 0 ✓
 
 ---
 
 *Requirements defined: 2025-06-13*
-*Last updated: 2025-06-13 after initial definition*
+*Last updated: 2026-06-13 after roadmap creation*

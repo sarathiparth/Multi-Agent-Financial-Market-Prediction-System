@@ -26,7 +26,15 @@ Build a multi-agent AI system that generates actionable financial market predict
   3. User can identify missing data intervals explicitly marked in storage rather than silently imputed
   4. User can query at least 15 computed technical indicators (RSI, MACD, Bollinger Bands, SMA, EMA, ADX, Stochastic, OBV, ATR, Ichimoku, plus 5 more) per ticker
   5. User can verify that every stored data point has an associated availability timestamp for point-in-time integrity
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Project scaffold, Docker Compose, config loading, logging
+- [ ] 01-02-PLAN.md — SQLAlchemy models, async engine, Alembic migration, test container fixture
+- [ ] 01-03-PLAN.md — DataSource Protocol, yfinance adapter, repository, CLI ingest command, ingestion pipeline
+- [ ] 01-04-PLAN.md — Gap detection via exchange_calendars with inline marker insertion
+- [ ] 01-05-PLAN.md — TA-Lib indicator computation (15 indicators) wired into ingestion pipeline
+- [ ] 01-06-PLAN.md — Quality report CLI command showing coverage stats and gap details
 
 ### Phase 2: Orchestration Foundation
 **Goal**: Users can execute coordinated multi-agent prediction cycles with a LangGraph-based state machine, shared blackboard communication, and configurable model routing.
@@ -96,7 +104,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core CLI | 0/0 | Not started | - |
+| 1. Core CLI | 0/6 | Plans ready | - |
 | 2. Orchestration Foundation | 0/0 | Not started | - |
 | 3. Technical Analysis Agent | 0/0 | Not started | - |
 | 4. Sentiment Analysis Agent | 0/0 | Not started | - |

@@ -23,6 +23,7 @@ from fin_prediction.data.ingest.datasource import DataSource, normalize_ohlcv
 from fin_prediction.data.ingest.gap_detector import detect_and_mark_gaps
 from fin_prediction.data.ingest.yahoo_source import YahooFinanceSource
 from fin_prediction.data.indicators.calculator import compute_and_store_indicators
+from fin_prediction.data.models.ohlcv import GapStatus
 from fin_prediction.data.storage import engine as db_engine
 from fin_prediction.data.storage import repository
 
@@ -248,6 +249,24 @@ async def _ingest_single_ticker(
     except Exception as e:
         await session.rollback()
         duration = time.monotonic() - start_time
+
+        # Per D-15: Insert source_unavailable gap marker if fetch range was determined.
+        # This prevents repeated retries of the same missing date on subsequent runs.
+        if "fetch_start" in locals() and fetch_start is not None:
+            try:
+                await repository.store_gap_markers(
+                    session,
+                    ticker,
+                    [(fetch_start, GapStatus.SOURCE_UNAVAILABLE.value)],
+                )
+                await session.commit()
+                log.info("source_unavailable_marker_inserted", fetch_start=fetch_start.isoformat())
+            except Exception as marker_err:
+                log.warning(
+                    "source_unavailable_marker_failed",
+                    error=str(marker_err),
+                )
+
         log.error("ingest_failed", error=str(e), duration=f"{duration:.2f}s")
         return IngestResult(
             ticker=ticker,

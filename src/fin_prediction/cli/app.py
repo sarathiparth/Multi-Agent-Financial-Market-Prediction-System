@@ -9,6 +9,10 @@ Per D-26: CLI command (fin-prediction ingest) for triggering ingestion.
 
 import typer
 
+# Import agents package to trigger agent registration side-effects
+# (e.g. technical_analyst self-registers via register_agent()).
+import fin_prediction.agents  # noqa: F401
+
 app = typer.Typer(
     name="fin-prediction",
     help="Financial market data ingestion and analysis CLI",

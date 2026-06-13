@@ -19,7 +19,7 @@ created: 2026-06-13
 |----------|-------|
 | **Framework** | pytest-asyncio (matching existing — conftest.py already provides event_loop, db_engine, db_session fixtures) |
 | **Config file** | pyproject.toml (existing — `[tool.pytest.ini_options]` with `asyncio_mode = "auto"`) |
-| **Quick run command** | `pytest tests/test_orchestration.py -x -v` |
+| **Quick run command** | `pytest tests/test_prediction_cycle.py -x -v` |
 | **Full suite command** | `pytest tests/ -x -v` |
 | **Estimated runtime** | ~30s unit / ~120s full suite |
 
@@ -27,7 +27,7 @@ created: 2026-06-13
 
 ## Sampling Rate
 
-- **After every task commit:** Run `pytest tests/test_orchestration.py -x -v` (~30s)
+- **After every task commit:** Run `pytest tests/test_prediction_cycle.py -x -v` (~30s)
 - **After every plan wave:** Run `pytest tests/ -x -v`
 - **Before `/gsd-verify-work`:** Full suite must be green
 - **Max feedback latency:** ~120 seconds
@@ -38,13 +38,14 @@ created: 2026-06-13
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| TBD | 01 | 1 | ORCH-01 | T-02-01 / — | Graph executes nodes in declared order; invalid edges raise ValueError | unit | `pytest tests/test_orchestration.py::test_graph_node_order -x` | ❌ W0 | ⬜ pending |
-| TBD | 01 | 1 | ORCH-02 | T-02-01 / — | Send API fans out to N agents; all reports collected in blackboard | unit | `pytest tests/test_orchestration.py::test_parallel_agent_fanout -x` | ❌ W0 | ⬜ pending |
-| TBD | 01 | 1 | ORCH-03 | T-02-01 / — | Hub-and-spoke: blackboard entries keyed by agent_id; no cross-contamination | unit | `pytest tests/test_orchestration.py::test_blackboard_isolation -x` | ❌ W0 | ⬜ pending |
-| TBD | 02 | 2 | ORCH-04 | T-02-01 / — | Pydantic schema rejects invalid confidence, direction, missing fields | unit | `pytest tests/test_orchestration.py::test_blackboard_schema -x` | ❌ W0 | ⬜ pending |
-| TBD | 02 | 2 | ORCH-05 | T-02-01 / — | ModelRouter returns correct model_id per task_type; unknown type raises | unit | `pytest tests/test_orchestration.py::test_model_router_routing -x` | ❌ W0 | ⬜ pending |
-| TBD | 02 | 2 | ORCH-06 | T-02-01 / — | Agent registry: register, list, get by name; duplicate raises | unit | `pytest tests/test_orchestration.py::test_agent_registration -x` | ❌ W0 | ⬜ pending |
-| TBD | 03 | 3 | ORCH-07 | T-02-01 / — | Cycle state persisted to SqliteSaver; reload restores exact state | integration | `pytest tests/test_orchestration.py::test_cycle_persistence -x` | ❌ W0 | ⬜ pending |
+| 02-01 | 01 | 1 | ORCH-01 | T-02-01 | Graph executes nodes in declared order; invalid edges raise ValueError | unit | `pytest tests/test_prediction_cycle.py -x -v` | ❌ W0 | ⬜ pending |
+| 02-01 | 01 | 1 | ORCH-03 | T-02-01 | Hub-and-spoke: blackboard entries keyed by agent_id | unit | `pytest tests/test_prediction_cycle.py -x -v` | ❌ W0 | ⬜ pending |
+| 02-01 | 01 | 1 | ORCH-04 | T-02-01 | Pydantic schema rejects invalid confidence, direction, missing fields | unit | `pytest tests/test_prediction_cycle.py -x -v` | ❌ W0 | ⬜ pending |
+| 02-02 | 02 | 2 | ORCH-02 | T-02-01 | Send API fans out to N agents; all reports collected in blackboard | unit | `pytest tests/test_prediction_cycle.py -x -v` | ❌ W0 | ⬜ pending |
+| 02-02 | 02 | 2 | ORCH-06 | T-02-03 | Agent registry: register, list, get by name; duplicate raises | unit | `pytest tests/test_agent_registry.py -x -v` | ❌ W0 | ⬜ pending |
+| 02-03 | 03 | 2 | ORCH-05 | T-02-01 | ModelRouter returns correct model_id per task_type; unknown type raises | unit | `pytest tests/test_model_router.py -x -v` | ❌ W0 | ⬜ pending |
+| 02-04 | 04 | 3 | ORCH-07 | T-02-02 | Cycle state persisted to TimescaleDB audit table; reload restores | integration | `pytest tests/test_persistence.py -x -v` | ❌ W0 | ⬜ pending |
+| 02-05 | 05 | 3 | ORCH-01 | T-02-01 | Ticker universe validation rejects unknown symbols | unit | `pytest tests/test_security.py -x -v` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -52,7 +53,11 @@ created: 2026-06-13
 
 ## Wave 0 Requirements
 
-- [ ] `tests/test_orchestration.py` — stubs for ORCH-01 through ORCH-07
+- [ ] `tests/test_prediction_cycle.py` — graph node order, parallel fan-out, blackboard schema/isolation (ORCH-01, ORCH-02, ORCH-03, ORCH-04)
+- [ ] `tests/test_agent_registry.py` — agent registration and discovery (ORCH-06)
+- [ ] `tests/test_model_router.py` — ModelRouter routing by task type (ORCH-05)
+- [ ] `tests/test_persistence.py` — cycle state persistence (ORCH-07)
+- [ ] `tests/test_security.py` — ticker universe validation, schema constraints (ORCH-01, ORCH-04)
 - [ ] `tests/conftest.py` — SqliteSaver in-memory fixture for checkpointing tests
 - [ ] `sqlite3` is stdlib — no additional install needed
 

@@ -16,14 +16,15 @@ class AgentReport(BaseModel):
     """Report from a single analyst agent (D-08).
 
     Frozen model — agent reports are immutable once created.
+    String fields have max_length constraints per V5 input validation.
     """
 
     model_config = {"frozen": True}
 
-    agent_id: str
+    agent_id: str = Field(max_length=64, description="Unique agent identifier")
     direction: Literal["bullish", "bearish", "neutral"]
     confidence: float = Field(ge=0.0, le=1.0)
-    reasoning: str
+    reasoning: str = Field(max_length=10000, description="Free-text reasoning supporting the signal")
 
 
 class EnsembleResult(BaseModel):
@@ -31,7 +32,7 @@ class EnsembleResult(BaseModel):
 
     recommendation: Literal["strong_sell", "sell", "neutral", "buy", "strong_buy"] = "neutral"
     confidence_score: float = Field(ge=0.0, le=100.0, default=0.0)
-    audit_trail: str = ""
+    audit_trail: str = Field(default="", max_length=50000)
 
 
 class RiskAssessment(BaseModel):
@@ -39,7 +40,7 @@ class RiskAssessment(BaseModel):
 
     volatility: float = 0.0
     value_at_risk: float = 0.0
-    position_size: str = ""
+    position_size: str = Field(default="", max_length=500)
 
 
 class PredictionBlackboard(BaseModel):
@@ -53,8 +54,8 @@ class PredictionBlackboard(BaseModel):
     RESEARCH.md).
     """
 
-    ticker: str
-    cycle_id: str = ""
+    ticker: str = Field(min_length=1, max_length=10)
+    cycle_id: str = Field(default="", max_length=64)
     market_data_loaded: bool = False
 
     # Agent reports collected via fan-out (parallel writes need reducer)

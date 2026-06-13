@@ -6,6 +6,12 @@ error response formatting. Added in Plan 05.
 
 import pytest
 
+from fin_prediction.orchestration.blackboard import (
+    AgentReport,
+    EnsembleResult,
+    PredictionBlackboard,
+    RiskAssessment,
+)
 from fin_prediction.orchestration.nodes.ingest import _validate_ticker
 
 
@@ -46,3 +52,27 @@ class TestTickerValidation:
     def test_lowercase_ticker_in_universe(self):
         """Case-insensitive match against universe."""
         _validate_ticker("aapl", valid_tickers=["AAPL", "MSFT"])
+
+
+class TestSchemaHardening:
+    """V5 Input Validation: Pydantic field constraints."""
+
+    def test_agent_id_max_length(self):
+        with pytest.raises(ValueError):
+            AgentReport(agent_id="x" * 65, direction="bullish", confidence=0.5, reasoning="test")
+
+    def test_agent_id_valid_length(self):
+        report = AgentReport(agent_id="x" * 64, direction="bullish", confidence=0.5, reasoning="test")
+        assert len(report.agent_id) == 64
+
+    def test_reasoning_max_length(self):
+        with pytest.raises(ValueError):
+            AgentReport(agent_id="test", direction="bullish", confidence=0.5, reasoning="x" * 10001)
+
+    def test_ticker_max_length(self):
+        with pytest.raises(ValueError):
+            PredictionBlackboard(ticker="A" * 11)
+
+    def test_ticker_min_length(self):
+        with pytest.raises(ValueError):
+            PredictionBlackboard(ticker="")

@@ -36,7 +36,7 @@ Plans:
 - [x] 01-01-PLAN.md — Project scaffold, Docker Compose, config loading, logging
 - [x] 01-02-PLAN.md — SQLAlchemy models, async engine, Alembic migration, test container fixture
 - [x] 01-03-PLAN.md — DataSource Protocol, yfinance adapter, repository, CLI ingest command, ingestion pipeline
-- [ ] 01-04-PLAN.md — Gap detection via exchange_calendars with inline marker insertion
+- [x] 01-04-PLAN.md — Gap detection via exchange_calendars with inline marker insertion
 - [ ] 01-05-PLAN.md — TA-Lib indicator computation (15 indicators) wired into ingestion pipeline
 - [ ] 01-06-PLAN.md — Quality report CLI command showing coverage stats and gap details
 

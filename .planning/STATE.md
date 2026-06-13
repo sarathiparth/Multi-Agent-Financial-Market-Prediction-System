@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: completed
-stopped_at: Completed 01-03-PLAN.md — DataSource Protocol, yfinance adapter, repository, CLI, ingestion pipeline
-last_updated: "2026-06-13T08:30:00.000Z"
-last_activity: 2026-06-13 — Plan 01-03 executed: walking skeleton ingestion pipeline
+stopped_at: Completed 01-04-PLAN.md — exchange_calendars gap detection with inline marker insertion
+last_updated: "2026-06-13T08:27:27.449Z"
+last_activity: 2026-06-13 — Plan 01-04 executed
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 6
-  completed_plans: 3
+  completed_plans: 5
   percent: 0
 ---
 
@@ -26,25 +26,25 @@ See: .planning/PROJECT.md (updated 2025-06-13)
 ## Current Position
 
 Phase: 1 of 6 (Core CLI)
-Plan: 3 of 6 in current phase
-Status: Plan 01-03 complete — DataSource Protocol, yfinance adapter, repository, CLI, ingestion pipeline
-Last activity: 2026-06-13 — Plan 01-03 executed
+Plan: 4 of 6 in current phase
+Status: Plan 01-04 complete — exchange_calendars gap detection with inline marker insertion
+Last activity: 2026-06-13 — Plan 01-04 executed
 
-Progress: [████░░░░░░] 50%
+Progress: [██████░░░░] 67%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 3
-- Average duration: ~14 min/plan
-- Total execution time: ~0.75 hours
+- Total plans completed: 4
+- Average duration: ~11 min/plan
+- Total execution time: ~0.82 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Core CLI | 3 | 6 | ~14 min |
+| 1. Core CLI | 4 | 6 | ~11 min |
 | 2. Orchestration Foundation | 0 | 0 | - |
 | 3. Technical Analysis Agent | 0 | 0 | - |
 | 4. Sentiment Analysis Agent | 0 | 0 | - |
@@ -52,6 +52,7 @@ Progress: [████░░░░░░] 50%
 | 6. Backtesting Framework | 0 | 0 | - |
 
 *Updated after each plan completion*
+| Phase 01-core-cli P05 | 4min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -69,6 +70,13 @@ Recent decisions affecting current work:
 - "Typer app uses @app.callback() to force proper subcommand group structure"
 - "store_ohlcv_rows calls commit for clean per-ticker transaction semantics"
 
+Recent decisions affecting current work:
+
+- "exchange_calendars API has no is_holiday() method — used regular_holidays.holidays() + adhoc_holidays set membership instead"
+- "WEEKEND check (weekday() >= 5) runs before holiday check to avoid misclassifying Saturday holidays"
+- "Source_unavailable marker uses fetch_start date when available; skips insertion if exception occurs before fetch range determination"
+- "5-day buffer before min data date catches leading gaps at range start"
+
 ### Pending Todos
 
 None yet.
@@ -85,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-13T08:30:00.000Z
-Stopped at: Completed 01-03-PLAN.md — DataSource Protocol, yfinance adapter, repository, CLI, ingestion pipeline
-Resume file: .planning/phases/01-core-cli/01-03-SUMMARY.md
+Last session: 2026-06-13T13:56:00.000Z
+Stopped at: Completed 01-04-PLAN.md — exchange_calendars gap detection with inline marker insertion
+Resume file: .planning/phases/01-core-cli/01-04-SUMMARY.md

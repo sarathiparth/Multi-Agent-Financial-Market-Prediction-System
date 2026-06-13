@@ -7,7 +7,7 @@ Build a multi-agent AI system that generates actionable financial market predict
 ## Phases
 
 - [ ] **Phase 1: Core CLI** - Ingest, normalize, store, and compute indicators for market data with point-in-time integrity, exposed via CLI
-- [ ] **Phase 2: Orchestration Foundation** - LangGraph-based multi-agent workflow with state machine, blackboard, and model routing
+- [x] **Phase 2: Orchestration Foundation** - LangGraph-based multi-agent workflow with state machine, blackboard, and model routing
 - [ ] **Phase 3: Technical Analysis Agent** - Deterministic technical indicator computation with structured signal reports
 - [ ] **Phase 4: Sentiment Analysis Agent** - Financial news sentiment analysis using FinBERT with source-grounded output
 - [ ] **Phase 5: Ensemble Engine** - Weighted voting ensemble with correlation penalty, audit trail, and triple hold-out optimization
@@ -57,11 +57,11 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — End-to-end prediction cycle backbone (CLI + graph + blackboard)
-- [ ] 02-02-PLAN.md — Dynamic agent fan-out (registry + Send API)
-- [ ] 02-03-PLAN.md — Configurable model router (ModelRoutingSettings + ModelRouter)
-- [ ] 02-04-PLAN.md — Cycle persistence (ORCH-07 audit trail to TimescaleDB)
-- [ ] 02-05-PLAN.md — Security hardening (ticker validation + schema constraints)
+- [x] 02-01-PLAN.md — End-to-end prediction cycle backbone (CLI + graph + blackboard)
+- [x] 02-02-PLAN.md — Dynamic agent fan-out (registry + Send API)
+- [x] 02-03-PLAN.md — Configurable model router (ModelRoutingSettings + ModelRouter)
+- [x] 02-04-PLAN.md — Cycle persistence (ORCH-07 audit trail to TimescaleDB)
+- [x] 02-05-PLAN.md — Security hardening (ticker validation + schema constraints)
 
 ### Phase 3: Technical Analysis Agent
 
@@ -131,7 +131,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Core CLI | 3/6 | In Progress|  |
-| 2. Orchestration Foundation | 0/5 | Planning | - |
+| 2. Orchestration Foundation | 5/5 | Planned | - |
 | 3. Technical Analysis Agent | 0/0 | Not started | - |
 | 4. Sentiment Analysis Agent | 0/0 | Not started | - |
 | 5. Ensemble Engine | 0/0 | Not started | - |

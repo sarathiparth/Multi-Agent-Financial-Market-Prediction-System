@@ -69,6 +69,19 @@ class LoggingSettings(BaseModel):
     json_output: bool = True
 
 
+class ModelRoutingSettings(BaseModel):
+    """Settings for model routing (ORCH-05).
+
+    Defines which LLM models to use for fast/deterministic tasks
+    vs. reasoning/complex tasks. Configured via YAML under
+    the model_routing key.
+    """
+
+    fast_model: str = "ollama:llama3"
+    reasoning_model: str = "ollama:phi3"
+    enabled: bool = True
+
+
 class Settings(BaseSettings):
     """Application settings loaded from YAML configuration files.
 
@@ -80,6 +93,7 @@ class Settings(BaseSettings):
     ingestion: IngestionSettings = Field(default_factory=IngestionSettings)
     indicators: IndicatorSettings = Field(default_factory=IndicatorSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
+    model_routing: ModelRoutingSettings = Field(default_factory=ModelRoutingSettings)
     tickers: list[str] = Field(default_factory=lambda: ["AAPL", "MSFT", "GOOGL", "AMZN", "META"])
     exchange: str = "XNYS"
     timezone: str = "America/New_York"

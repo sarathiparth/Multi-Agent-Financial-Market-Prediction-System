@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 01-01-PLAN.md — walking skeleton
-last_updated: "2026-06-13T08:07:00.000Z"
-last_activity: 2026-06-13 — Plan 01-01 executed: project skeleton, config, logging
+status: completed
+stopped_at: Completed 01-02-PLAN.md — models, engine, migrations
+last_updated: "2026-06-13T08:13:21.000Z"
+last_activity: 2026-06-13 — Plan 01-02 executed: SQLAlchemy models, async engine, Alembic migrations
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 6
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -26,25 +26,25 @@ See: .planning/PROJECT.md (updated 2025-06-13)
 ## Current Position
 
 Phase: 1 of 6 (Core CLI)
-Plan: 1 of 6 in current phase
-Status: Plan 01-01 complete — project skeleton foundation
-Last activity: 2026-06-13 — Roadmap created with 6 phases
+Plan: 2 of 6 in current phase
+Status: Plan 01-02 complete — SQLAlchemy models, async engine, Alembic migrations
+Last activity: 2026-06-13 — Plan 01-02 executed
 
-Progress: [██░░░░░░░░] 17%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 1
-- Average duration: ~6 min/plan
-- Total execution time: ~0.1 hours
+- Total plans completed: 2
+- Average duration: ~12 min/plan
+- Total execution time: ~0.4 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Core CLI | 1 | 6 | ~6 min |
+| 1. Core CLI | 2 | 6 | ~12 min |
 | 2. Orchestration Foundation | 0 | 0 | - |
 | 3. Technical Analysis Agent | 0 | 0 | - |
 | 4. Sentiment Analysis Agent | 0 | 0 | - |
@@ -57,10 +57,13 @@ Progress: [██░░░░░░░░] 17%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- None yet — initial roadmap creation
+- "Async engine singleton with async_sessionmaker — no DI framework in Phase 1"
+- "expire_on_commit=False on session factory to avoid detached instance errors in async context"
+- "Migration uses sa.Enum for status column (not String) for DB-level type safety"
+- "Test container uses Base.metadata.create_all/drop_all per test (not Alembic migration) for speed"
+- "All hypertables use composite PK (date, ticker) including partition column per TimescaleDB requirement"
 
 ### Pending Todos
 
@@ -78,6 +81,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-13T08:06:24.897Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-core-cli/01-CONTEXT.md
+Last session: 2026-06-13T08:13:21.000Z
+Stopped at: Completed 01-02-PLAN.md — models, engine, migrations
+Resume file: .planning/phases/01-core-cli/01-02-SUMMARY.md

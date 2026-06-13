@@ -90,7 +90,7 @@ class TestFanOutRouting:
         clear_agents()
 
     def test_fanout_empty_registry(self):
-        """With no registered agents, route_to_agents sends to aggregate with empty list."""
+        """With no registered agents, route_to_agents sends to aggregate with empty reports."""
         from fin_prediction.orchestration.nodes.analysis import route_to_agents
         from fin_prediction.orchestration.blackboard import PredictionBlackboard
 
@@ -100,7 +100,10 @@ class TestFanOutRouting:
         assert len(result) == 1
         send = result[0]
         assert send.node == "aggregate"
-        assert send.arg == {"agent_reports": []}
+        # Should carry full state with empty agent_reports
+        assert send.arg["ticker"] == "AAPL"
+        assert send.arg["agent_reports"] == []
+        assert "market_data_loaded" in send.arg
 
     def test_fanout_creates_sends(self):
         """With 2 registered agents, route_to_agents returns 2 Sends with correct agent_ids."""
@@ -150,3 +153,80 @@ class TestFanOutRouting:
 
         with pytest.raises(ValueError, match="Agent failure"):
             run_agent({"ticker": "AAPL", "agent_id": "failing"})
+
+
+class TestEndToEndCycle:
+    """ORCH-02/ORCH-06: End-to-end prediction cycle with parallel fan-out."""
+
+    def setup_method(self):
+        """Reset registry before each test."""
+        clear_agents()
+
+    def test_full_cycle_with_agents(self):
+        """With 2 registered agents, prediction cycle collects both reports."""
+        from fin_prediction.orchestration.graph import run_prediction_cycle
+
+        def analyst_a(ticker):
+            return AgentReport(
+                agent_id="analyst_a",
+                direction="bullish",
+                confidence=0.8,
+                reasoning=f"{ticker} shows strong momentum",
+            )
+
+        def analyst_b(ticker):
+            return AgentReport(
+                agent_id="analyst_b",
+                direction="bearish",
+                confidence=0.6,
+                reasoning=f"{ticker} has elevated volatility",
+            )
+
+        register_agent("analyst_a", analyst_a)
+        register_agent("analyst_b", analyst_b)
+
+        blackboard = run_prediction_cycle("AAPL", db_path=":memory:")
+
+        assert len(blackboard.agent_reports) == 2
+        report_ids = {r.agent_id for r in blackboard.agent_reports}
+        assert report_ids == {"analyst_a", "analyst_b"}
+        assert blackboard.ticker == "AAPL"
+        # Verify reports have correct direction
+        for report in blackboard.agent_reports:
+            if report.agent_id == "analyst_a":
+                assert report.direction == "bullish"
+                assert report.confidence == 0.8
+            elif report.agent_id == "analyst_b":
+                assert report.direction == "bearish"
+                assert report.confidence == 0.6
+
+    def test_full_cycle_no_agents(self):
+        """With no registered agents, cycle completes with empty reports."""
+        from fin_prediction.orchestration.graph import run_prediction_cycle
+
+        blackboard = run_prediction_cycle("MSFT", db_path=":memory:")
+
+        assert blackboard.ticker == "MSFT"
+        assert isinstance(blackboard.agent_reports, list)
+        assert len(blackboard.agent_reports) == 0
+        # Downstream nodes still execute
+        assert blackboard.ensemble_result.recommendation == "neutral"
+        assert blackboard.error is None
+
+    def test_agent_reports_appended(self):
+        """All 3 agent reports appear in output (Pitfall 2: reducer appends, not overwrites)."""
+        from fin_prediction.orchestration.graph import run_prediction_cycle
+
+        def make_agent(aid: str):
+            return lambda t: AgentReport(agent_id=aid, direction="neutral", confidence=0.5, reasoning=f"{aid} report")
+
+        register_agent("agent_1", make_agent("agent_1"))
+        register_agent("agent_2", make_agent("agent_2"))
+        register_agent("agent_3", make_agent("agent_3"))
+
+        blackboard = run_prediction_cycle("GOOGL", db_path=":memory:")
+
+        assert len(blackboard.agent_reports) == 3
+        assert blackboard.agent_reports[0].agent_id == "agent_1"
+        assert blackboard.agent_reports[1].agent_id == "agent_2"
+        assert blackboard.agent_reports[2].agent_id == "agent_3"

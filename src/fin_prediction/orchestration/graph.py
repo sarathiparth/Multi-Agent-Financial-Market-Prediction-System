@@ -5,10 +5,11 @@ Provides:
 - run_prediction_cycle() — executes a prediction cycle for a given ticker
 
 Per D-02: single flat graph with nodes in order:
-  START → ingest → run_agent → aggregate → ensemble → risk_check → output → END
+  START → ingest → [run_agent × N] → aggregate → ensemble → risk_check → output → END
 
-The parallel fan-out (D-05) is added in Plan 02. For now, run_agent is a
-stub that passes through, and aggregate is a no-op placeholder.
+The parallel fan-out (D-05) uses LangGraph's Send API. An arbitrary number
+of registered agents execute concurrently within a single superstep,
+each writing its AgentReport to the blackboard via operator.add reducer.
 """
 
 import time
@@ -17,6 +18,11 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 
 from fin_prediction.orchestration.blackboard import PredictionBlackboard
+from fin_prediction.orchestration.nodes.analysis import (
+    aggregate_agent_results,
+    route_to_agents,
+    run_agent,
+)
 from fin_prediction.orchestration.nodes.ingest import ingest_node
 from fin_prediction.orchestration.nodes.ensemble import ensemble_node
 from fin_prediction.orchestration.nodes.risk_check import risk_check_node
@@ -25,29 +31,12 @@ from fin_prediction.orchestration.nodes.output import output_node
 logger = structlog.get_logger("fin_prediction")
 
 
-def _stub_run_agent(state: PredictionBlackboard) -> dict:
-    """Temporary stub for the parallel agent analysis node.
-
-    Plan 02 replaces this with the Send API fan-out (D-05).
-    Returns empty agent_reports list so the downstream nodes
-    can operate on an empty report set.
-    """
-    return {"agent_reports": []}
-
-
-def _stub_aggregate(state: PredictionBlackboard) -> dict:
-    """Temporary stub for the agent result aggregation node.
-
-    No-op until Plan 02 adds the fan-out pattern.
-    """
-    return {}
-
-
 def build_prediction_graph() -> StateGraph:
     """Build the flat prediction state graph per D-02.
 
-    All 5 phases are registered as named nodes with sequential edges.
-    The graph uses PredictionBlackboard as its state schema (D-10).
+    Uses conditional_edges with route_to_agents() for the Send API
+    fan-out pattern (D-05). All registered agents run in parallel,
+    then aggregate_agent_results collects the reports.
 
     Returns:
         An uncompiled StateGraph instance. Caller must compile and
@@ -57,15 +46,18 @@ def build_prediction_graph() -> StateGraph:
 
     # Register all nodes
     builder.add_node("ingest", ingest_node)
-    builder.add_node("run_agent", _stub_run_agent)
-    builder.add_node("aggregate", _stub_aggregate)
+    builder.add_node("run_agent", run_agent)
+    builder.add_node("aggregate", aggregate_agent_results)
     builder.add_node("ensemble", ensemble_node)
     builder.add_node("risk_check", risk_check_node)
     builder.add_node("output", output_node)
 
     # Wire sequential edges per D-02
     builder.add_edge(START, "ingest")
-    builder.add_edge("ingest", "run_agent")
+
+    # Replace static ingest→run_agent edge with Send API conditional edge
+    builder.add_conditional_edges("ingest", route_to_agents, ["run_agent", "aggregate"])
+
     builder.add_edge("run_agent", "aggregate")
     builder.add_edge("aggregate", "ensemble")
     builder.add_edge("ensemble", "risk_check")

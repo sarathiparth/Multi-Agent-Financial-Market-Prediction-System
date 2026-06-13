@@ -142,6 +142,12 @@ class TestGraphStructure:
 class TestPredictionCycle:
     """End-to-end prediction cycle execution."""
 
+    def setup_method(self):
+        """Ensure clean agent registry for each test."""
+        from fin_prediction.orchestration.registry import clear_agents
+
+        clear_agents()
+
     def test_prediction_cycle_runs(self):
         """A prediction cycle should complete and return valid blackboard data."""
         from fin_prediction.orchestration.graph import run_prediction_cycle

@@ -29,7 +29,8 @@ def route_to_agents(state) -> list[Send]:
     agents = get_registered_agents()
     if not agents:
         logger.info("no_agents_registered", ticker=state.ticker)
-        return [Send("aggregate", {"agent_reports": []})]
+        # Pass full state (as dict) so aggregate can reconstruct PredictionBlackboard
+        return [Send("aggregate", state.model_dump() | {"agent_reports": []})]
 
     return [
         Send("run_agent", {"ticker": state.ticker, "agent_id": agent_id})
@@ -71,6 +72,13 @@ def run_agent(state: dict) -> dict:
         raise  # D-06: abort on failure
 
 
+def _get_report_count(state) -> int:
+    """Safely extract agent_reports count from dict or Pydantic model."""
+    if isinstance(state, dict):
+        return len(state.get("agent_reports", []))
+    return len(state.agent_reports)
+
+
 def aggregate_agent_results(state) -> dict:
     """Fan-in: aggregate all parallel agent results.
 
@@ -79,11 +87,24 @@ def aggregate_agent_results(state) -> dict:
     logs the count of reports collected — actual aggregation
     is handled by the operator.add reducer on agent_reports.
 
+    When receiving a dict (empty-registry Send path), reconstructs a
+    PredictionBlackboard so downstream nodes get the typed model.
+
     Args:
-        state: PredictionBlackboard with agent_reports populated.
+        state: PredictionBlackboard or dict with agent_reports.
 
     Returns:
-        dict: Empty (no state changes needed — reducer already did the work).
+        dict with state fields for downstream compatibility.
     """
-    logger.info("aggregate_agent_results", report_count=len(state.agent_reports))
+    logger.info("aggregate_agent_results", report_count=_get_report_count(state))
+
+    if isinstance(state, dict):
+        # Empty-registry path: Send delivered a dict instead of Pydantic model.
+        # Reconstruct PredictionBlackboard so downstream nodes get typed state.
+        from fin_prediction.orchestration.blackboard import PredictionBlackboard
+
+        if "ticker" not in state:
+            state["ticker"] = ""
+        return PredictionBlackboard(**state).model_dump()
+
     return {}

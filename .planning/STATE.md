@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: "Phase 02 shipped — PR #1"
-stopped_at: Phase 3 context gathered
-last_updated: "2026-06-13T11:47:19.457Z"
+status: verifying
+stopped_at: Phase 03 gap fix plan 04 executed — re-run UAT
+last_updated: "2026-06-13T21:05:00.000Z"
 last_activity: 2026-06-13
 progress:
   total_phases: 6
-  completed_phases: 1
-  total_plans: 12
-  completed_plans: 11
-  percent: 17
+  completed_phases: 2
+  total_plans: 16
+  completed_plans: 16
+  percent: 33
 ---
 
 # Project State
@@ -21,38 +21,35 @@ progress:
 See: .planning/PROJECT.md (updated 2025-06-13)
 
 **Core value:** Generate actionable, well-reasoned financial market predictions by combining diverse analytical perspectives through coordinated AI agents.
-**Current focus:** Phase 02 — orchestration-foundation
+**Current focus:** Phase 04 — sentiment-analysis-agent
 
 ## Current Position
 
-Phase: 02 (orchestration-foundation) — EXECUTING
-Plan: 1 of 5
-Status: Phase 02 shipped — PR #1
+Phase: 03 (technical-analysis-agent) — gap fix executed
+Plan: 4 of 4 complete
+Status: Gap closure plan 03-04 complete — re-run UAT to verify
 Last activity: 2026-06-13
 
-Progress: [██████░░░░] 67%
+Progress: [████░░░░░░] 33%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 4
-- Average duration: ~11 min/plan
-- Total execution time: ~0.82 hours
+- Total plans completed: 16
+- Average duration: ~15 min/plan
+- Total execution time: ~1.9 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Core CLI | 4 | 6 | ~11 min |
-| 2. Orchestration Foundation | 0 | 0 | - |
-| 3. Technical Analysis Agent | 0 | 0 | - |
+| 1. Core CLI | 6 | 6 | ~11 min |
+| 2. Orchestration Foundation | 5 | 5 | ~15 min |
+| 3. Technical Analysis Agent | 4 | 4 | ~26 min |
 | 4. Sentiment Analysis Agent | 0 | 0 | - |
 | 5. Ensemble Engine | 0 | 0 | - |
 | 6. Backtesting Framework | 0 | 0 | - |
-
-*Updated after each plan completion*
-| Phase 01-core-cli P05 | 4min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -69,18 +66,20 @@ Recent decisions affecting current work:
 - "Sequential ingestion loop (not asyncio.gather) to deterministically respect rate limits"
 - "Typer app uses @app.callback() to force proper subcommand group structure"
 - "store_ohlcv_rows calls commit for clean per-ticker transaction semantics"
-
-Recent decisions affecting current work:
-
 - "exchange_calendars API has no is_holiday() method — used regular_holidays.holidays() + adhoc_holidays set membership instead"
 - "WEEKEND check (weekday() >= 5) runs before holiday check to avoid misclassifying Saturday holidays"
 - "Source_unavailable marker uses fetch_start date when available; skips insertion if exception occurs before fetch range determination"
 - "5-day buffer before min data date catches leading gaps at range start"
-- [Phase ?]: 25 indicator arrays (not 28) — matches IndicatorRow model columns exactly
+- "25 indicator arrays (not 28) — matches IndicatorRow model columns exactly"
+- "Technical analyst votes by strict plurality; ties resolve to last-known bias from prediction_cycles"
+- "Maximum achievable bullish share under current rules is 18/25 due to 5 always-neutral indicators and 2 upper-band indicators that cannot be bullish"
+- "Agent registration side-effect at import time; tests use importlib.reload for isolation"
+- "Async analysis core resolves ties with the active session to avoid nested asyncio.run()"
+- "CLI entry points (__main__.py and cli/app.py) must import fin_prediction.agents to trigger agent registration"
 
 ### Pending Todos
 
-None yet.
+- Phase 04 planning: sentiment analysis agent (source, LLM/no-LLM decision, blackboard contract)
 
 ### Blockers/Concerns
 
@@ -94,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-13T11:47:19.452Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-technical-analysis-agent/03-CONTEXT.md
+Last session: 2026-06-14T00:30:00.000Z
+Stopped at: Phase 03 verification passed
+Resume file: .planning/phases/04-sentiment-analysis-agent/04-CONTEXT.md

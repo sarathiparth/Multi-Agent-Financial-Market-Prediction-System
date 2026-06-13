@@ -54,7 +54,14 @@ Plans:
   4. User can add a new agent type by extending an abstract Agent base class without modifying orchestration code
   5. User can retrieve persisted prediction cycle state (complete blackboard contents, agent reports, final prediction) from the database for audit
 
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — End-to-end prediction cycle backbone (CLI + graph + blackboard)
+- [ ] 02-02-PLAN.md — Dynamic agent fan-out (registry + Send API)
+- [ ] 02-03-PLAN.md — Configurable model router (ModelRoutingSettings + ModelRouter)
+- [ ] 02-04-PLAN.md — Cycle persistence (ORCH-07 audit trail to TimescaleDB)
+- [ ] 02-05-PLAN.md — Security hardening (ticker validation + schema constraints)
 
 ### Phase 3: Technical Analysis Agent
 
@@ -124,7 +131,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Core CLI | 3/6 | In Progress|  |
-| 2. Orchestration Foundation | 0/0 | Not started | - |
+| 2. Orchestration Foundation | 0/5 | Planning | - |
 | 3. Technical Analysis Agent | 0/0 | Not started | - |
 | 4. Sentiment Analysis Agent | 0/0 | Not started | - |
 | 5. Ensemble Engine | 0/0 | Not started | - |

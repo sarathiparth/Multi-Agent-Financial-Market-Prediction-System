@@ -21,11 +21,11 @@ progress:
 See: .planning/PROJECT.md (updated 2025-06-13)
 
 **Core value:** Generate actionable, well-reasoned financial market predictions by combining diverse analytical perspectives through coordinated AI agents.
-**Current focus:** Data Foundation
+**Current focus:** Core CLI
 
 ## Current Position
 
-Phase: 1 of 6 (Data Foundation)
+Phase: 1 of 6 (Core CLI)
 Plan: 0 of 0 in current phase
 Status: Ready to plan
 Last activity: 2026-06-13 — Roadmap created with 6 phases
@@ -44,7 +44,7 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Data Foundation | 0 | 0 | - |
+| 1. Core CLI | 0 | 0 | - |
 | 2. Orchestration Foundation | 0 | 0 | - |
 | 3. Technical Analysis Agent | 0 | 0 | - |
 | 4. Sentiment Analysis Agent | 0 | 0 | - |
@@ -80,4 +80,4 @@ None yet.
 
 Last session: 2026-06-13T07:38:06.316Z
 Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-data-foundation/01-CONTEXT.md
+Resume file: .planning/phases/01-core-cli/01-CONTEXT.md

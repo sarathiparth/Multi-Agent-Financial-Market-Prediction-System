@@ -1,0 +1,22 @@
+database:
+  host: localhost
+  port: 5432
+  user: finpred
+  password: finpred_dev
+  dbname: fin_prediction
+
+ingestion:
+  rate_limit_delay: 4
+  max_retries: 3
+  backoff_base: 1
+  backoff_max: 4
+  default_backfill_years: 2
+  min_lookback_days: 250
+  user_agent: "fin-prediction/0.1.0 (research project)"
+
+indicators:
+  min_lookback_days: 250
+
+logging:
+  level: INFO
+  json_output: true

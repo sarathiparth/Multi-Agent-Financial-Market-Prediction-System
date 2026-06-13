@@ -1,0 +1,8 @@
+tickers:
+  - AAPL
+  - MSFT
+  - GOOGL
+  - AMZN
+  - META
+exchange: "XNYS"
+timezone: "America/New_York"

@@ -65,7 +65,7 @@ Plans:
 
 ### Phase 3: Technical Analysis Agent
 
-**Goal**: Users receive structured technical analysis signals computed deterministically from price data with no LLM dependency.
+**Goal**: As a user, I want to receive deterministic technical analysis signals for any configured ticker, so that I can see bullish/bearish/neutral direction and confidence derived from pre-computed indicators with no LLM dependency.
 **Mode**: mvp
 **Depends on**: Phase 2
 **Requirements**: TECH-01, TECH-02, TECH-03
@@ -75,7 +75,13 @@ Plans:
   2. User receives a structured report with signal direction (bullish/bearish/neutral), confidence score (0.0-1.0), and supporting indicator values
   3. User can verify that zero LLM calls are made during technical analysis — all computation uses deterministic libraries (TA-Lib or pandas-ta)
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [ ] 03-01-PLAN.md — Agent backbone and registration with Wave 0 tests
+- [ ] 03-02-PLAN.md — 25-indicator threshold voting and confidence scoring
+- [ ] 03-03-PLAN.md — Tie resolution, missing-data fallback, and orchestration integration
 
 ### Phase 4: Sentiment Analysis Agent
 
@@ -132,7 +138,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Core CLI | 3/6 | In Progress|  |
 | 2. Orchestration Foundation | 5/5 | Complete | ✓ |
-| 3. Technical Analysis Agent | 0/0 | Not started | - |
+| 3. Technical Analysis Agent | 0/3 | Planned | - |
 | 4. Sentiment Analysis Agent | 0/0 | Not started | - |
 | 5. Ensemble Engine | 0/0 | Not started | - |
 | 6. Backtesting Framework | 0/0 | Not started | - |

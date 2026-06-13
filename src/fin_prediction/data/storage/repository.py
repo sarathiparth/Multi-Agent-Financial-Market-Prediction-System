@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fin_prediction.data.models.indicators import IndicatorRow
 from fin_prediction.data.models.ohlcv import GapStatus, OhlcvRow
 
 logger = structlog.get_logger("fin_prediction")
@@ -252,3 +253,41 @@ async def store_gap_markers(
         gaps=len(values),
     )
     return len(values)
+
+
+async def store_indicators(
+    session: AsyncSession,
+    indicator_rows: list[dict],
+) -> int:
+    """Bulk insert indicator rows with idempotent upsert.
+
+    Uses PostgreSQL INSERT ... ON CONFLICT DO NOTHING on the
+    (date, ticker) primary key for safe re-ingestion.
+
+    Args:
+        session: Active async database session.
+        indicator_rows: List of dicts with keys matching IndicatorRow
+                        columns: date, ticker, and indicator name keys
+                        (e.g., rsi, macd, bb_upper, etc.). NaN values
+                        should already be converted to None.
+
+    Returns:
+        Number of rows inserted (0 if all conflicted or input empty).
+    """
+    if not indicator_rows:
+        logger.debug("store_indicators_no_rows")
+        return 0
+
+    stmt = pg_insert(IndicatorRow).values(indicator_rows)
+    stmt = stmt.on_conflict_do_nothing(
+        index_elements=["date", "ticker"],
+    )
+
+    await session.execute(stmt)
+    await session.commit()
+
+    logger.info(
+        "store_indicators_success",
+        rows=len(indicator_rows),
+    )
+    return len(indicator_rows)

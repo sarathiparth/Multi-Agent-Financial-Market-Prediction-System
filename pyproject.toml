@@ -1,0 +1,41 @@
+[tool.poetry]
+name = "fin_prediction"
+version = "0.1.0"
+description = "Multi-Agent Financial Market Prediction System"
+packages = [{include = "fin_prediction", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.14"
+typer = "0.26.7"
+rich = "15.0.0"
+sqlalchemy = {extras = ["asyncio"], version = "2.0.50"}
+asyncpg = "0.31.0"
+alembic = "1.18.4"
+ta-lib = "0.6.8"
+yfinance = "1.4.1"
+exchange-calendars = "4.13.2"
+structlog = "26.1.0"
+pydantic = "2.13.4"
+pydantic-settings = "2.14.1"
+pyyaml = "6.0.3"
+pandas = ">=2.0"
+numpy = ">=2.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8"
+pytest-asyncio = ">=0.25"
+pytest-timeout = ">=2"
+testcontainers = ">=4"
+httpx = ">=0.28"
+
+[tool.poetry.scripts]
+fin-prediction = "fin_prediction.__main__:main"
+
+[build-system]
+requires = ["poetry-core>=2.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+timeout = 120

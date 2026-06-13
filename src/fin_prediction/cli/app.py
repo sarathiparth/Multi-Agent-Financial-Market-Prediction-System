@@ -1,0 +1,43 @@
+"""Typer CLI app definition for fin-prediction.
+
+Defines the main Typer application that provides the CLI interface.
+Commands are defined in separate subcommand modules and attached
+via the @app.command() decorator pattern.
+
+Per D-26: CLI command (fin-prediction ingest) for triggering ingestion.
+"""
+
+import typer
+
+app = typer.Typer(
+    name="fin-prediction",
+    help="Financial market data ingestion and analysis CLI",
+    rich_markup_mode="rich",
+    pretty_exceptions_show_locals=False,
+)
+
+
+@app.callback()
+def callback() -> None:
+    """Fin-prediction CLI - market data ingestion and analysis.
+
+    Use 'ingest' to fetch and store OHLCV data.
+    Additional subcommands will be added in future phases.
+    """
+    pass
+
+
+def _add_commands() -> None:
+    """Register subcommand modules with the app.
+
+    Import and attach commands from subcommand modules. This function
+    exists to break circular import chains and keep command registration
+    explicit.
+    """
+    from fin_prediction.cli.ingest_cmd import ingest_cmd
+
+    app.command(name="ingest")(ingest_cmd)
+
+
+# Register commands at module import time
+_add_commands()

@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
+status: Phase 1 shipped — pushed to origin/main
 stopped_at: Completed 01-05-PLAN.md — TA-Lib indicator computation with 15 indicators, store_indicators(), and tests
-last_updated: "2026-06-13T08:27:37.003Z"
-last_activity: 2026-06-13 — Plan 01-04 executed
+last_updated: "2026-06-13T08:56:40.310Z"
+last_activity: 2026-06-13
 progress:
   total_phases: 6
   completed_phases: 0
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2025-06-13)
 
 Phase: 1 of 6 (Core CLI)
 Plan: 4 of 6 in current phase
-Status: Plan 01-04 complete — exchange_calendars gap detection with inline marker insertion
-Last activity: 2026-06-13 — Plan 01-04 executed
+Status: Phase 1 shipped — pushed to origin/main
+Last activity: 2026-06-13
 
 Progress: [██████░░░░] 67%
 

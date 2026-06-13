@@ -12,11 +12,14 @@ of registered agents execute concurrently within a single superstep,
 each writing its AgentReport to the blackboard via operator.add reducer.
 """
 
+import asyncio
 import time
 import structlog
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 
+from fin_prediction.config.settings import Settings
+from fin_prediction.data.storage.engine import close_engine, get_session, init_engine
 from fin_prediction.orchestration.blackboard import PredictionBlackboard
 from fin_prediction.orchestration.nodes.analysis import (
     aggregate_agent_results,
@@ -74,6 +77,10 @@ def run_prediction_cycle(ticker: str, db_path: str = "checkpoints.db") -> Predic
     checkpointing (D-03), invokes it, and returns the final
     PredictionBlackboard with cycle results.
 
+    After a successful cycle, the final blackboard state is persisted
+    to TimescaleDB for queryable audit trails (ORCH-07). Persistence
+    failure is non-fatal — the cycle result is still returned.
+
     Args:
         ticker: Stock ticker symbol (e.g., "AAPL").
         db_path: Path to SQLite checkpoint database. Use ":memory:"
@@ -93,15 +100,59 @@ def run_prediction_cycle(ticker: str, db_path: str = "checkpoints.db") -> Predic
             graph = builder.compile(checkpointer=checkpointer)
 
             result = graph.invoke(
-                PredictionBlackboard(ticker=ticker),
+                PredictionBlackboard(ticker=ticker, cycle_id=cycle_id),
                 config={"configurable": {"thread_id": cycle_id}},
             )
 
         # Convert dict output back to Pydantic (Pitfall 1 fix)
         blackboard = PredictionBlackboard(**result)
         logger.info("prediction_cycle_complete", ticker=ticker, cycle_id=cycle_id)
+
+        # Persist to TimescaleDB for audit trail (ORCH-07)
+        _persist_cycle(blackboard)
+
         return blackboard
 
     except Exception:
         logger.error("prediction_cycle_failed", ticker=ticker, cycle_id=cycle_id)
         raise
+
+
+def _persist_cycle(blackboard: PredictionBlackboard) -> None:
+    """Persist a completed prediction cycle to TimescaleDB.
+
+    Runs inside a fresh async context to bridge the gap between
+    sync graph execution and async SQLAlchemy. Persistence failure
+    is non-fatal — logged as a warning, cycle result is unaffected.
+
+    Args:
+        blackboard: Completed PredictionBlackboard to persist.
+    """
+    try:
+        settings = Settings.load()
+        asyncio.run(_do_persist(settings, blackboard))
+    except Exception as e:
+        logger.warning(
+            "persist_cycle_skipped",
+            ticker=blackboard.ticker,
+            cycle_id=blackboard.cycle_id,
+            error=str(e),
+        )
+
+
+async def _do_persist(settings: Settings, blackboard: PredictionBlackboard) -> None:
+    """Async helper that initializes engine, stores cycle, and closes."""
+    from fin_prediction.orchestration.persistence import store_prediction_cycle
+
+    await init_engine(settings)
+    try:
+        async with get_session() as session:
+            snapshot = blackboard.model_dump(mode="json")
+            await store_prediction_cycle(
+                session,
+                ticker=blackboard.ticker,
+                cycle_id=blackboard.cycle_id,
+                blackboard_snapshot=snapshot,
+            )
+    finally:
+        await close_engine()

@@ -54,6 +54,7 @@ class PredictionBlackboard(BaseModel):
     """
 
     ticker: str
+    cycle_id: str = ""
     market_data_loaded: bool = False
 
     # Agent reports collected via fan-out (parallel writes need reducer)

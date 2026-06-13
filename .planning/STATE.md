@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: completed
-stopped_at: Completed 01-04-PLAN.md — exchange_calendars gap detection with inline marker insertion
-last_updated: "2026-06-13T08:27:27.449Z"
+stopped_at: Completed 01-05-PLAN.md — TA-Lib indicator computation with 15 indicators, store_indicators(), and tests
+last_updated: "2026-06-13T08:27:37.003Z"
 last_activity: 2026-06-13 — Plan 01-04 executed
 progress:
   total_phases: 6
@@ -76,6 +76,7 @@ Recent decisions affecting current work:
 - "WEEKEND check (weekday() >= 5) runs before holiday check to avoid misclassifying Saturday holidays"
 - "Source_unavailable marker uses fetch_start date when available; skips insertion if exception occurs before fetch range determination"
 - "5-day buffer before min data date catches leading gaps at range start"
+- [Phase ?]: 25 indicator arrays (not 28) — matches IndicatorRow model columns exactly
 
 ### Pending Todos
 
@@ -93,6 +94,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-13T13:56:00.000Z
-Stopped at: Completed 01-04-PLAN.md — exchange_calendars gap detection with inline marker insertion
+Last session: 2026-06-13T08:27:36.999Z
+Stopped at: Completed 01-05-PLAN.md — TA-Lib indicator computation with 15 indicators, store_indicators(), and tests
 Resume file: .planning/phases/01-core-cli/01-04-SUMMARY.md

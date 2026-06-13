@@ -13,7 +13,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **DATA-02**: System normalizes ingested market data to a consistent schema with fields: timestamp, ticker, open, high, low, close, volume
 - [x] **DATA-03**: System stores normalized data in a time-series database with incremental update capability requiring no full refresh
 - [x] **DATA-04**: System explicitly marks missing data intervals rather than imputing or forward-filling silently
-- [ ] **DATA-05**: System computes and persists at least 15 technical indicators (RSI, MACD, Bollinger Bands, SMA, EMA, ADX, Stochastic, OBV, ATR, Ichimoku) for each ticker
+- [x] **DATA-05**: System computes and persists at least 15 technical indicators (RSI, MACD, Bollinger Bands, SMA, EMA, ADX, Stochastic, OBV, ATR, Ichimoku) for each ticker
 - [x] **DATA-06**: System enforces point-in-time data integrity by recording the availability timestamp alongside each data point
 
 ### Orchestration
@@ -107,7 +107,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DATA-02 | Phase 1 | Complete |
 | DATA-03 | Phase 1 | Complete |
 | DATA-04 | Phase 1 | Pending |
-| DATA-05 | Phase 1 | Pending |
+| DATA-05 | Phase 1 | Complete |
 | DATA-06 | Phase 1 | Complete |
 | ORCH-01 | Phase 2 | Pending |
 | ORCH-02 | Phase 2 | Pending |

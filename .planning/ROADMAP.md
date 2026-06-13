@@ -35,7 +35,7 @@ Plans:
 
 - [x] 01-01-PLAN.md — Project scaffold, Docker Compose, config loading, logging
 - [x] 01-02-PLAN.md — SQLAlchemy models, async engine, Alembic migration, test container fixture
-- [ ] 01-03-PLAN.md — DataSource Protocol, yfinance adapter, repository, CLI ingest command, ingestion pipeline
+- [x] 01-03-PLAN.md — DataSource Protocol, yfinance adapter, repository, CLI ingest command, ingestion pipeline
 - [ ] 01-04-PLAN.md — Gap detection via exchange_calendars with inline marker insertion
 - [ ] 01-05-PLAN.md — TA-Lib indicator computation (15 indicators) wired into ingestion pipeline
 - [ ] 01-06-PLAN.md — Quality report CLI command showing coverage stats and gap details
@@ -123,7 +123,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core CLI | 2/6 | In Progress|  |
+| 1. Core CLI | 3/6 | In Progress|  |
 | 2. Orchestration Foundation | 0/0 | Not started | - |
 | 3. Technical Analysis Agent | 0/0 | Not started | - |
 | 4. Sentiment Analysis Agent | 0/0 | Not started | - |

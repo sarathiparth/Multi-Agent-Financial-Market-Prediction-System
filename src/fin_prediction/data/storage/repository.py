@@ -156,12 +156,39 @@ async def get_ticker_coverage(
     max_result = await session.execute(max_query)
     last_date = max_result.scalar()
 
+    # Point-in-time integrity range (D-06)
+    min_avail_query = select(func.min(OhlcvRow.available_at)).where(
+        OhlcvRow.ticker == ticker,
+    )
+    min_avail_result = await session.execute(min_avail_query)
+    available_at_min = min_avail_result.scalar()
+
+    max_avail_query = select(func.max(OhlcvRow.available_at)).where(
+        OhlcvRow.ticker == ticker,
+    )
+    max_avail_result = await session.execute(max_avail_query)
+    available_at_max = max_avail_result.scalar()
+
+    # Gap breakdown by status type
+    gap_breakdown_query = select(
+        OhlcvRow.status,
+        func.count(OhlcvRow.date),
+    ).where(
+        OhlcvRow.ticker == ticker,
+        OhlcvRow.status != GapStatus.PRESENT,
+    ).group_by(OhlcvRow.status)
+    gap_breakdown_result = await session.execute(gap_breakdown_query)
+    gap_breakdown = {str(row[0]): row[1] for row in gap_breakdown_result}
+
     return {
         "total_days": total_days,
         "present_days": present_days,
         "gap_count": gap_count,
+        "gap_breakdown": gap_breakdown,
         "first_date": first_date,
         "last_date": last_date,
+        "available_at_min": available_at_min,
+        "available_at_max": available_at_max,
     }
 
 

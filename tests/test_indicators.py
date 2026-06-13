@@ -78,8 +78,9 @@ async def test_compute_all_indicators_returns_25_arrays(mock_ohlcv_300):
 
     # At minimum, the last 50 values should be non-NaN for most indicators
     # (TA-Lib lookback periods are at most ~50 for the longest indicators)
-    non_nan_count = sum(~np.isnan(result["rsi"][-50:]).any())
-    assert non_nan_count > 0, "No non-NaN values in last 50 RSIs"
+    assert np.any(~np.isnan(result["rsi"][-50:])), (
+        "No non-NaN values in last 50 RSIs"
+    )
 
     # Verify specific indicator parameters
     # RSI should have NaN in first ~13 values (timeperiod=14)

@@ -35,8 +35,10 @@ def _add_commands() -> None:
     explicit.
     """
     from fin_prediction.cli.ingest_cmd import ingest_cmd
+    from fin_prediction.cli.quality_cmd import quality_report_cmd
 
     app.command(name="ingest")(ingest_cmd)
+    app.command(name="quality-report")(quality_report_cmd)
 
 
 # Register commands at module import time

@@ -106,7 +106,7 @@ def run_prediction_cycle(ticker: str, db_path: str = "checkpoints.db") -> Predic
 
         # Convert dict output back to Pydantic (Pitfall 1 fix)
         blackboard = PredictionBlackboard(**result)
-        logger.info("prediction_cycle_complete", ticker=ticker, cycle_id=cycle_id)
+        logger.info("prediction_cycle_complete", ticker=ticker, cycle_id=cycle_id, status="completed")
 
         # Persist to TimescaleDB for audit trail (ORCH-07)
         _persist_cycle(blackboard)
@@ -114,7 +114,7 @@ def run_prediction_cycle(ticker: str, db_path: str = "checkpoints.db") -> Predic
         return blackboard
 
     except Exception:
-        logger.error("prediction_cycle_failed", ticker=ticker, cycle_id=cycle_id)
+        logger.error("prediction_cycle_failed", ticker=ticker, cycle_id=cycle_id, status="failed")
         raise
 
 

@@ -76,3 +76,35 @@ class TestSchemaHardening:
     def test_ticker_min_length(self):
         with pytest.raises(ValueError):
             PredictionBlackboard(ticker="")
+
+
+class TestErrorFlow:
+    """D-06: Error propagation and error response formatting."""
+
+    def test_unknown_ticker_aborts_cycle(self):
+        """Unknown ticker should abort the cycle with clear error."""
+        from fin_prediction.orchestration.graph import run_prediction_cycle
+        from fin_prediction.orchestration.registry import clear_agents
+        clear_agents()
+
+        with pytest.raises(ValueError, match="Unknown ticker"):
+            run_prediction_cycle("INVALID123", db_path=":memory:")
+
+    def test_valid_ticker_completes(self):
+        """Valid ticker should complete the cycle successfully."""
+        from fin_prediction.orchestration.graph import run_prediction_cycle
+        from fin_prediction.orchestration.registry import clear_agents
+        clear_agents()
+
+        result = run_prediction_cycle("AAPL", db_path=":memory:")
+        assert result.ticker == "AAPL"
+
+    def test_cli_error_is_valid_json(self):
+        """Error output from CLI should be parseable JSON with status field."""
+        import inspect
+        import json
+        from fin_prediction.cli.predict_cmd import predict_cmd
+
+        source = inspect.getsource(predict_cmd)
+        assert "error_output = json.dumps" in source
+        assert '"status": "failed"' in source

@@ -33,6 +33,10 @@ def predict_cmd(
 
     except Exception as e:
         logger.error("predict_command_failed", ticker=ticker, error=str(e))
-        error_output = json.dumps({"error": str(e), "ticker": ticker})
+        error_output = json.dumps({
+            "error": str(e),
+            "ticker": ticker,
+            "status": "failed",
+        })
         print(error_output)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e

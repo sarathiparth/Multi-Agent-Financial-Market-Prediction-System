@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: ready
-stopped_at: Phase 03 work committed
-last_updated: "2026-06-14T00:45:00.000Z"
+status: context_gathered
+stopped_at: Phase 04 context gathered
+last_updated: "2026-06-14T01:00:00.000Z"
 last_activity: 2026-06-14
 progress:
   total_phases: 6
@@ -75,11 +75,11 @@ Recent decisions affecting current work:
 - "Maximum achievable bullish share under current rules is 18/25 due to 5 always-neutral indicators and 2 upper-band indicators that cannot be bullish"
 - "Agent registration side-effect at import time; tests use importlib.reload for isolation"
 - "Async analysis core resolves ties with the active session to avoid nested asyncio.run()"
-- "CLI entry points (__main__.py and cli/app.py) must import fin_prediction.agents to trigger agent registration"
+- "Sentiment agent uses NewsAPI with free tier, FinBERT local, LLM fallback when confidence < 0.4, in-memory storage"
 
 ### Pending Todos
 
-- Phase 04 planning: sentiment analysis agent (source, LLM/no-LLM decision, blackboard contract)
+- Phase 04 planning — decisions captured in CONTEXT.md, ready to plan
 
 ### Blockers/Concerns
 
@@ -93,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-14T00:45:00.000Z
-Stopped at: Phase 03 work committed; ready to start Phase 04 sentiment analysis agent
-Resume file: none
+Last session: 2026-06-14T01:00:00.000Z
+Stopped at: Phase 04 context gathered — decisions captured for planning
+Resume file: .planning/phases/04-sentiment-analysis-agent/04-CONTEXT.md

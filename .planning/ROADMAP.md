@@ -98,7 +98,16 @@ Plans:
   3. User can verify that sentiment classification uses FinBERT as the primary model
   4. User can retrieve the source URL for any numerical claim or quotation in the sentiment output
 
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+
+- [ ] 04-01-PLAN.md — NewsAPI client and Article model
+- [ ] 04-02-PLAN.md — Sentiment analyst skeleton and registration
+- [ ] 04-03-PLAN.md — FinBERT local classifier and dependencies
+- [ ] 04-04-PLAN.md — Source attribution and reasoning format
+- [ ] 04-05-PLAN.md — LLM fallback for low-confidence articles
+- [ ] 04-06-PLAN.md — Environment docs and full-cycle integration test
 
 ### Phase 5: Ensemble Engine
 

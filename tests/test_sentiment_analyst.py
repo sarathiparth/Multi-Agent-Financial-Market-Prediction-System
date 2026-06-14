@@ -94,3 +94,52 @@ class TestSentimentAnalyst:
     def setup_method(self):
         """Reset agent registry before each test."""
         clear_agents()
+
+    def test_agent_registered(self, mocked_articles, monkeypatch):
+        """Importing/reloading sentiment_analyst registers it and returns a valid report."""
+        import importlib
+        import sys
+
+        import fin_prediction.agents.sentiment_analyst as sa_module
+        import fin_prediction.data.news.client as client_module
+        from fin_prediction.orchestration.registry import get_registered_agents
+
+        monkeypatch.setenv("NEWSAPI_KEY", "test-key")
+
+        async def _fake_fetch(_self, _ticker: str) -> list[Article]:
+            return list(mocked_articles)
+
+        monkeypatch.setattr(client_module.NewsApiClient, "fetch_articles", _fake_fetch)
+
+        module = sys.modules.get("fin_prediction.agents.sentiment_analyst", sa_module)
+        importlib.reload(module)
+
+        agents = get_registered_agents()
+        assert "sentiment_analyst" in agents
+
+        report = agents["sentiment_analyst"]("AAPL")
+        assert isinstance(report, AgentReport)
+        assert report.agent_id == "sentiment_analyst"
+        assert report.direction == "bullish"
+        assert report.confidence == 0.6
+        assert "2 articles" in report.reasoning
+
+    def test_asyncio_run_bridge(self, mocked_articles, monkeypatch):
+        """The sync wrapper runs the async core and returns an AgentReport."""
+        import sys
+
+        from fin_prediction.agents.sentiment_analyst import sentiment_analyst
+        import fin_prediction.data.news.client as client_module
+
+        monkeypatch.setenv("NEWSAPI_KEY", "test-key")
+
+        async def _fake_fetch(_self, _ticker: str) -> list[Article]:
+            return list(mocked_articles)
+
+        monkeypatch.setattr(client_module.NewsApiClient, "fetch_articles", _fake_fetch)
+
+        report = sentiment_analyst("AAPL")
+        assert isinstance(report, AgentReport)
+        assert report.agent_id == "sentiment_analyst"
+        assert report.direction == "bullish"
+        assert report.confidence == 0.6

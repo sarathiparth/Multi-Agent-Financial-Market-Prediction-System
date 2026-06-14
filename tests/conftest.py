@@ -4,12 +4,15 @@ Provides:
 - db_container: TimescaleDB Docker container (session-scoped)
 - db_engine: async SQLAlchemy engine bound to the container
 - db_session: async session with schema created and torn down per test
+- newsapi_client: NewsApiClient bound to a test API key
+- mocked_articles: list of Article instances for consistent test data
 
 Alembic migrations are NOT applied via CLI — instead, Base.metadata.create_all
 is used for faster test setup. Full migration testing is done separately.
 """
 
 import asyncio
+from datetime import datetime, timezone
 from typing import AsyncGenerator
 
 import pytest
@@ -17,6 +20,7 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from fin_prediction.data.models.base import Base
+from fin_prediction.data.news import Article, NewsApiClient
 
 # ---------------------------------------------------------------------------
 # Event loop
@@ -107,3 +111,35 @@ async def db_session(
     # Drop all tables after test
     async with db_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+
+
+# ---------------------------------------------------------------------------
+# NewsAPI fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def newsapi_client() -> NewsApiClient:
+    """Return a NewsApiClient bound to a test API key with no source filter."""
+    return NewsApiClient(api_key="test-key", sources=[])
+
+
+@pytest.fixture
+def mocked_articles() -> list[Article]:
+    """Return a list of distinct Article instances for testing."""
+    return [
+        Article(
+            title="Apple Beats Earnings Estimates",
+            description="Revenue grew 8% year over year.",
+            url="https://example.com/apple-earnings",
+            published_at=datetime(2026, 6, 14, 10, 0, 0, tzinfo=timezone.utc),
+            source="Bloomberg",
+        ),
+        Article(
+            title="Supply Chain Worries Weigh on Apple",
+            description="Analysts cut forecasts on component shortages.",
+            url="https://example.com/apple-supply-chain",
+            published_at=datetime(2026, 6, 14, 12, 30, 0, tzinfo=timezone.utc),
+            source="Reuters",
+        ),
+    ]

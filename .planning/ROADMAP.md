@@ -99,14 +99,29 @@ Plans:
   4. User can retrieve the source URL for any numerical claim or quotation in the sentiment output
 
 **Plans**: 6 plans
-
 Plans:
+**Wave 1**
 
 - [ ] 04-01-PLAN.md — NewsAPI client and Article model
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 04-02-PLAN.md — Sentiment analyst skeleton and registration
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 04-03-PLAN.md — FinBERT local classifier and dependencies
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
 - [ ] 04-04-PLAN.md — Source attribution and reasoning format
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
 - [ ] 04-05-PLAN.md — LLM fallback for low-confidence articles
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
 - [ ] 04-06-PLAN.md — Environment docs and full-cycle integration test
 
 ### Phase 5: Ensemble Engine

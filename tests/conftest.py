@@ -54,7 +54,9 @@ def db_container() -> str:
         from testcontainers.postgres import PostgresContainer
 
         with PostgresContainer("timescale/timescaledb:latest-pg16") as container:
-            yield container.get_connection_url()
+            url = container.get_connection_url()
+            # testcontainers returns psycopg2 driver by default; switch to asyncpg
+            yield url.replace("psycopg2", "asyncpg")
     except ImportError:
         # Fallback: assume Docker Compose is running
         yield "postgresql+asyncpg://finpred:finpred_dev@localhost:5432/fin_prediction"

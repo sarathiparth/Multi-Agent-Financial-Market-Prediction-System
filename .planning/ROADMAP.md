@@ -102,7 +102,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 04-01-PLAN.md — NewsAPI client and Article model
+- [x] 04-01-PLAN.md — NewsAPI client and Article model
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -165,6 +165,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Core CLI | 3/6 | In Progress|  |
 | 2. Orchestration Foundation | 5/5 | Complete | ✓ |
 | 3. Technical Analysis Agent | 4/4 | Complete   | 2026-06-14 |
-| 4. Sentiment Analysis Agent | 0/0 | Not started | - |
+| 4. Sentiment Analysis Agent | 1/6 | In Progress|  |
 | 5. Ensemble Engine | 0/0 | Not started | - |
 | 6. Backtesting Framework | 0/0 | Not started | - |

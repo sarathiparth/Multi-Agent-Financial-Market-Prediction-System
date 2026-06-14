@@ -34,7 +34,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Sentiment Analysis
 
-- [ ] **SENT-01**: Sentiment Analysis Agent ingests financial news articles relevant to a given ticker from at least one news API
+- [x] **SENT-01**: Sentiment Analysis Agent ingests financial news articles relevant to a given ticker from at least one news API
 - [ ] **SENT-02**: Sentiment Analysis Agent classifies article sentiment using FinBERT as the primary model
 - [ ] **SENT-03**: Sentiment Analysis Agent outputs a structured report with aggregate sentiment score, top headlines, article count, and confidence level
 - [ ] **SENT-04**: Sentiment Analysis Agent cites a retrievable source for every numerical claim or quotation in its output
@@ -119,7 +119,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TECH-01 | Phase 3 | Pending |
 | TECH-02 | Phase 3 | Pending |
 | TECH-03 | Phase 3 | Pending |
-| SENT-01 | Phase 4 | Pending |
+| SENT-01 | Phase 4 | Complete |
 | SENT-02 | Phase 4 | Pending |
 | SENT-03 | Phase 4 | Pending |
 | SENT-04 | Phase 4 | Pending |

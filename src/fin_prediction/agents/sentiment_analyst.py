@@ -104,6 +104,7 @@ def _get_router() -> ModelRouter | None:
         )
         return _router
     except Exception:
+        logger.exception("get_router_failed")
         return None
 
 
@@ -162,6 +163,7 @@ def _llm_fallback(text: str, router: ModelRouter) -> tuple[str, float] | None:
         content = getattr(response, "content", str(response))
         return _parse_llm_sentiment(content)
     except Exception:
+        logger.exception("llm_fallback_failed")
         return None
 
 
@@ -300,7 +302,7 @@ async def _analyze(ticker: str) -> AgentReport:
         return report
 
     except Exception:
-        log.error("sentiment_analysis_failed")
+        log.exception("sentiment_analysis_failed", ticker=ticker)
         return _safe_report(
             ticker, f"Sentiment analysis failed for {ticker}; returning neutral."
         )

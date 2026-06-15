@@ -26,9 +26,10 @@ class ModelConfig(BaseModel):
 class ModelRouter:
     """Routes tasks to configured LLM models based on complexity.
 
-    Initializes both models at construction time so that failures
-    are detected early (fail fast). Models are cached for the
-    lifetime of the router.
+    Initializes models lazily on first access so that a misconfigured
+    or unavailable reasoning model does not prevent fast-model-only
+    callers (such as the sentiment agent) from working. Models are
+    cached for the lifetime of the router once initialized.
 
     Usage:
         config = ModelConfig(fast_model="ollama:llama3", reasoning_model="ollama:phi3")
@@ -39,20 +40,22 @@ class ModelRouter:
 
     def __init__(self, config: ModelConfig) -> None:
         self._config = config
+        self._fast_model: BaseChatModel | None = None
+        self._reasoning_model: BaseChatModel | None = None
         log = logger.bind(
             fast_model=config.fast_model,
             reasoning_model=config.reasoning_model,
         )
-
-        log.info("model_router_initializing")
-        self._fast_model = init_chat_model(config.fast_model)
-        self._reasoning_model = init_chat_model(config.reasoning_model)
         log.info("model_router_initialized")
 
     def get_fast_model(self) -> BaseChatModel:
         """Return model for fast/deterministic tasks."""
+        if self._fast_model is None:
+            self._fast_model = init_chat_model(self._config.fast_model)
         return self._fast_model
 
     def get_reasoning_model(self) -> BaseChatModel:
         """Return model for deep reasoning tasks."""
+        if self._reasoning_model is None:
+            self._reasoning_model = init_chat_model(self._config.reasoning_model)
         return self._reasoning_model

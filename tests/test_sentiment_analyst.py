@@ -6,6 +6,7 @@ Covers:
 - Agent registration and source attribution (Plan 04-04)
 """
 
+import importlib
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -14,6 +15,11 @@ import pytest
 from fin_prediction.data.news import Article, NewsApiClient, NewsApiError
 from fin_prediction.orchestration.blackboard import AgentReport
 from fin_prediction.orchestration.registry import clear_agents
+
+# Load the sentiment analyst module so tests can access it via sys.modules.
+# The agents package shadows the submodule name with the registered function,
+# so direct imports resolve to the callable instead of the module object.
+importlib.import_module("fin_prediction.agents.sentiment_analyst")
 
 
 class TestNewsClient:
@@ -88,6 +94,92 @@ class TestNewsClient:
                 await newsapi_client.fetch_articles("AAPL")
 
 
+class TestFinBERT:
+    """Plan 04-03: FinBERT local classifier integration."""
+
+    def test_classify_article_positive(self, finbert_pipeline, mocked_articles, monkeypatch):
+        """_classify_article maps the stubbed positive label to bullish."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        monkeypatch.setattr(sa_module, "_get_finbert", lambda: finbert_pipeline)
+        article = mocked_articles[0]
+        direction, score = sa_module._classify_article(article)
+        assert direction == "bullish"
+        assert score == 0.9
+
+    def test_classify_article_negative(self, mocked_articles, monkeypatch):
+        """_classify_article maps a negative FinBERT label to bearish."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        def _negative_pipeline(text: str) -> list[dict]:
+            return [{"label": "negative", "score": 0.75}]
+
+        monkeypatch.setattr(sa_module, "_get_finbert", lambda: _negative_pipeline)
+        article = mocked_articles[0]
+        direction, score = sa_module._classify_article(article)
+        assert direction == "bearish"
+        assert score == 0.75
+
+    def test_classify_article_neutral(self, mocked_articles, monkeypatch):
+        """_classify_article maps a neutral FinBERT label to neutral."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        def _neutral_pipeline(text: str) -> list[dict]:
+            return [{"label": "neutral", "score": 0.8}]
+
+        monkeypatch.setattr(sa_module, "_get_finbert", lambda: _neutral_pipeline)
+        article = mocked_articles[0]
+        direction, score = sa_module._classify_article(article)
+        assert direction == "neutral"
+        assert score == 0.8
+
+    def test_get_finbert_caches_pipeline(self, monkeypatch):
+        """Calling _get_finbert twice returns the same pipeline object."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        monkeypatch.setattr(sa_module, "_finbert", None)
+        fake_pipeline = object()
+        monkeypatch.setattr(sa_module, "pipeline", lambda *args, **kwargs: fake_pipeline)
+
+        first = sa_module._get_finbert()
+        second = sa_module._get_finbert()
+        assert first is second
+        assert first is fake_pipeline
+
+    def test_primary_classifier_is_finbert(self):
+        """The agent module contains no direct imports of commercial LLM providers."""
+        import ast
+        import inspect
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        source = inspect.getsource(sa_module)
+        tree = ast.parse(source)
+        banned = {"openai", "langchain", "anthropic"}
+        found = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    root = alias.name.split(".")[0]
+                    if root in banned:
+                        found.add(root)
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    root = node.module.split(".")[0]
+                    if root in banned:
+                        found.add(root)
+        assert not found, f"Banned LLM imports found: {found}"
+
+
 class TestSentimentAnalyst:
     """Plan 04-02..04-04: Sentiment analyst agent."""
 
@@ -95,12 +187,11 @@ class TestSentimentAnalyst:
         """Reset agent registry before each test."""
         clear_agents()
 
-    def test_agent_registered(self, mocked_articles, monkeypatch):
+    def test_agent_registered(self, finbert_pipeline, mocked_articles, monkeypatch):
         """Importing/reloading sentiment_analyst registers it and returns a valid report."""
         import importlib
         import sys
 
-        import fin_prediction.agents.sentiment_analyst as sa_module
         import fin_prediction.data.news.client as client_module
         from fin_prediction.orchestration.registry import get_registered_agents
 
@@ -111,8 +202,11 @@ class TestSentimentAnalyst:
 
         monkeypatch.setattr(client_module.NewsApiClient, "fetch_articles", _fake_fetch)
 
-        module = sys.modules.get("fin_prediction.agents.sentiment_analyst", sa_module)
+        module = sys.modules["fin_prediction.agents.sentiment_analyst"]
         importlib.reload(module)
+
+        # Stub FinBERT so the test runs without downloading the model.
+        monkeypatch.setattr(module, "_get_finbert", lambda: finbert_pipeline)
 
         agents = get_registered_agents()
         assert "sentiment_analyst" in agents
@@ -121,10 +215,10 @@ class TestSentimentAnalyst:
         assert isinstance(report, AgentReport)
         assert report.agent_id == "sentiment_analyst"
         assert report.direction == "bullish"
-        assert report.confidence == 0.6
+        assert report.confidence == 0.9
         assert "2 articles" in report.reasoning
 
-    def test_asyncio_run_bridge(self, mocked_articles, monkeypatch):
+    def test_asyncio_run_bridge(self, finbert_pipeline, mocked_articles, monkeypatch):
         """The sync wrapper runs the async core and returns an AgentReport."""
         import sys
 
@@ -137,9 +231,14 @@ class TestSentimentAnalyst:
             return list(mocked_articles)
 
         monkeypatch.setattr(client_module.NewsApiClient, "fetch_articles", _fake_fetch)
+        monkeypatch.setattr(
+            sys.modules["fin_prediction.agents.sentiment_analyst"],
+            "_get_finbert",
+            lambda: finbert_pipeline,
+        )
 
         report = sentiment_analyst("AAPL")
         assert isinstance(report, AgentReport)
         assert report.agent_id == "sentiment_analyst"
         assert report.direction == "bullish"
-        assert report.confidence == 0.6
+        assert report.confidence == 0.9

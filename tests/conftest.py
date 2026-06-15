@@ -125,6 +125,20 @@ def newsapi_client() -> NewsApiClient:
 
 
 @pytest.fixture
+def finbert_pipeline():
+    """Return a stub FinBERT pipeline callable for unit tests.
+
+    The real HuggingFace pipeline returns a list of result dicts, so the stub
+    mimics that shape while avoiding model download and inference.
+    """
+
+    def _pipeline(text: str) -> list[dict]:
+        return [{"label": "positive", "score": 0.9}]
+
+    return _pipeline
+
+
+@pytest.fixture
 def mocked_articles() -> list[Article]:
     """Return a list of distinct Article instances for testing."""
     return [

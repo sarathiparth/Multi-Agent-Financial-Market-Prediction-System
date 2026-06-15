@@ -85,8 +85,8 @@ class NewsApiClient:
         to_time = datetime.now(timezone.utc)
         from_time = to_time - timedelta(hours=24)
         return (
-            from_time.strftime("%Y-%m-%dT%H:%M:%S"),
-            to_time.strftime("%Y-%m-%dT%H:%M:%S"),
+            from_time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            to_time.strftime("%Y-%m-%dT%H:%M:%SZ"),
         )
 
     def _build_params(self, ticker: str) -> dict[str, Any]:

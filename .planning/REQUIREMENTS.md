@@ -37,7 +37,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **SENT-01**: Sentiment Analysis Agent ingests financial news articles relevant to a given ticker from at least one news API
 - [x] **SENT-02**: Sentiment Analysis Agent classifies article sentiment using FinBERT as the primary model
 - [x] **SENT-03**: Sentiment Analysis Agent outputs a structured report with aggregate sentiment score, top headlines, article count, and confidence level
-- [ ] **SENT-04**: Sentiment Analysis Agent cites a retrievable source for every numerical claim or quotation in its output
+- [x] **SENT-04**: Sentiment Analysis Agent cites a retrievable source for every numerical claim or quotation in its output
 
 ### Ensemble Engine
 
@@ -122,7 +122,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SENT-01 | Phase 4 | Complete |
 | SENT-02 | Phase 4 | Complete |
 | SENT-03 | Phase 4 | Complete |
-| SENT-04 | Phase 4 | Pending |
+| SENT-04 | Phase 4 | Complete |
 | ENSM-01 | Phase 5 | Pending |
 | ENSM-02 | Phase 5 | Pending |
 | ENSM-03 | Phase 5 | Pending |

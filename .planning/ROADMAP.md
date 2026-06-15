@@ -114,7 +114,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 04-04-PLAN.md — Source attribution and reasoning format
+- [x] 04-04-PLAN.md — Source attribution and reasoning format
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
@@ -165,6 +165,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Core CLI | 3/6 | In Progress|  |
 | 2. Orchestration Foundation | 5/5 | Complete | ✓ |
 | 3. Technical Analysis Agent | 4/4 | Complete   | 2026-06-14 |
-| 4. Sentiment Analysis Agent | 3/6 | In Progress|  |
+| 4. Sentiment Analysis Agent | 4/6 | In Progress|  |
 | 5. Ensemble Engine | 0/0 | Not started | - |
 | 6. Backtesting Framework | 0/0 | Not started | - |

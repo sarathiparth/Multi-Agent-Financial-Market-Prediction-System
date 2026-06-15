@@ -140,6 +140,27 @@ def finbert_pipeline():
 
 
 @pytest.fixture
+def mixed_finbert_pipeline():
+    """Return a stub FinBERT pipeline that emits mixed labels for full-cycle tests.
+
+    Maps the mocked article texts to positive/negative/neutral labels so the
+    aggregate sentiment direction is exercised with realistic variety.
+    """
+
+    def _pipeline(text: str) -> list[dict]:
+        lowered = text.lower()
+        if "beats" in lowered or "earnings" in lowered:
+            return [{"label": "positive", "score": 0.92}]
+        if "worries" in lowered or "supply chain" in lowered:
+            return [{"label": "negative", "score": 0.85}]
+        if "ai features" in lowered or "cautious" in lowered:
+            return [{"label": "neutral", "score": 0.78}]
+        return [{"label": "neutral", "score": 0.5}]
+
+    return _pipeline
+
+
+@pytest.fixture
 def mocked_articles() -> list[Article]:
     """Return a list of distinct Article instances for testing."""
     return [

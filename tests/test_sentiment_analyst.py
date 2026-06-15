@@ -278,6 +278,51 @@ class TestSentimentAnalyst:
         assert "confidence" in report.reasoning
 
 
+class TestSentimentCycle:
+    """Plan 04-06: Full-cycle integration test with all external calls mocked."""
+
+    def setup_method(self):
+        """Reset agent registry before each test."""
+        clear_agents()
+
+    def test_full_cycle(self, mixed_finbert_pipeline, mocked_articles, monkeypatch):
+        """A complete sentiment_analyst call returns a source-attributed AgentReport."""
+        import re
+        import sys
+
+        import fin_prediction.data.news.client as client_module
+
+        monkeypatch.setenv("NEWSAPI_KEY", "test-key")
+
+        async def _fake_fetch(_self, _ticker: str) -> list[Article]:
+            return list(mocked_articles)
+
+        monkeypatch.setattr(
+            client_module.NewsApiClient, "fetch_articles", _fake_fetch
+        )
+
+        module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+        importlib.reload(module)
+        monkeypatch.setattr(module, "_get_finbert", lambda: mixed_finbert_pipeline)
+
+        from fin_prediction.agents.sentiment_analyst import sentiment_analyst
+
+        report = sentiment_analyst("AAPL")
+
+        assert isinstance(report, AgentReport)
+        assert report.agent_id == "sentiment_analyst"
+        assert report.direction in {"bullish", "bearish", "neutral"}
+        assert 0.0 <= report.confidence <= 1.0
+        assert f"{len(mocked_articles)} articles" in report.reasoning
+
+        for article in mocked_articles:
+            assert article.title in report.reasoning
+
+        expected_urls = {str(article.url) for article in mocked_articles}
+        found_urls = set(re.findall(r"\[Source: (https?://[^\]]+)\]", report.reasoning))
+        assert found_urls == expected_urls
+
+
 class FakeRouter:
     """Fake ModelRouter for unit testing the LLM fallback path."""
 

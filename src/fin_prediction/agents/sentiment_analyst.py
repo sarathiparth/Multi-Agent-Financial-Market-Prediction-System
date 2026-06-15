@@ -110,15 +110,19 @@ def _parse_llm_sentiment(content: str) -> tuple[str, float] | None:
 
     Looks for one of positive/negative/neutral (case-insensitive) and the
     first decimal number in the response. Returns None if parsing fails.
+    Finds the earliest occurring label in the text so negated phrasing
+    like "not positive, actually negative" correctly resolves to "negative".
     """
     text = content.strip().lower()
-    label: str | None = None
-    for candidate in LABEL_TO_DIRECTION:
-        if re.search(rf"\b{re.escape(candidate)}\b", text):
-            label = candidate
-            break
-    if label is None:
+    # Find the first occurrence of any valid label
+    matches = [
+        (candidate, m.start())
+        for candidate in LABEL_TO_DIRECTION
+        if (m := re.search(rf"\b{re.escape(candidate)}\b", text))
+    ]
+    if not matches:
         return None
+    label = min(matches, key=lambda x: x[1])[0]
     match = re.search(r"\b(\d+\.\d+|\.\d+|\d+)\b", text)
     if not match:
         return None

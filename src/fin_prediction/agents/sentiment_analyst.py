@@ -12,9 +12,10 @@ discover it without graph modifications.
 import asyncio
 import os
 from collections import Counter
-from typing import Literal
+from typing import Any, Literal
 
 import structlog
+from transformers import pipeline
 
 from fin_prediction.data.news.client import NewsApiClient
 from fin_prediction.data.news.models import Article
@@ -42,17 +43,55 @@ def _safe_report(ticker: str, reason: str) -> AgentReport:
 
 
 # ---------------------------------------------------------------------------
-# Article classification (deterministic stub for Plan 04-02)
+# FinBERT pipeline singleton
+# ---------------------------------------------------------------------------
+
+_finbert: Any | None = None
+
+LABEL_TO_DIRECTION = {
+    "positive": "bullish",
+    "negative": "bearish",
+    "neutral": "neutral",
+}
+
+
+def _get_finbert() -> Any:
+    """Lazily initialize and cache the FinBERT text-classification pipeline.
+
+    Uses the HuggingFace `ProsusAI/finbert` model on CPU with input truncation
+    enabled. The pipeline is downloaded on first use and reused thereafter.
+    """
+    global _finbert
+    if _finbert is None:
+        _finbert = pipeline(
+            "text-classification",
+            model="ProsusAI/finbert",
+            tokenizer="ProsusAI/finbert",
+            device=-1,
+            truncation=True,
+        )
+    return _finbert
+
+
+# ---------------------------------------------------------------------------
+# Article classification
 # ---------------------------------------------------------------------------
 
 
-def _classify_article(text: str) -> tuple[str, float]:
-    """Deterministic sentiment classification stub.
+def _classify_article(article: Article) -> tuple[str, float]:
+    """Classify a single article using the cached FinBERT pipeline.
 
-    Returns a fixed bullish signal so the skeleton agent can be exercised
-    end-to-end. Plan 04-03 will replace this with FinBERT inference.
+    Maps FinBERT labels to directional signals:
+      positive -> bullish
+      negative -> bearish
+      neutral  -> neutral
+
+    Returns a (direction, confidence) tuple where confidence is the model's
+    softmax score for the predicted label.
     """
-    return "bullish", 0.6
+    result = _get_finbert()(article.classification_text)[0]
+    direction = LABEL_TO_DIRECTION[result["label"].lower()]
+    return direction, result["score"]
 
 
 # ---------------------------------------------------------------------------
@@ -119,7 +158,7 @@ async def _analyze(ticker: str) -> AgentReport:
 
         scored: list[tuple[Article, str, float]] = []
         for article in articles:
-            direction, confidence = _classify_article(article.classification_text)
+            direction, confidence = _classify_article(article)
             scored.append((article, direction, confidence))
 
         direction, confidence, reasoning = _aggregate(scored)

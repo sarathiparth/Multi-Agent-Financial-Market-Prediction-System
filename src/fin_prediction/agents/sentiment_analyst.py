@@ -11,6 +11,7 @@ discover it without graph modifications.
 import asyncio
 import os
 from collections import Counter
+from collections import namedtuple
 from typing import Any, Literal
 
 import structlog
@@ -24,6 +25,8 @@ from fin_prediction.orchestration.registry import register_agent
 logger = structlog.get_logger("fin_prediction")
 
 Signal = Literal["bullish", "bearish", "neutral"]
+
+ScoredArticle = namedtuple("ScoredArticle", ["article", "direction", "confidence"])
 
 
 # ---------------------------------------------------------------------------
@@ -98,16 +101,46 @@ def _classify_article(article: Article) -> tuple[str, float]:
 # ---------------------------------------------------------------------------
 
 
-def _aggregate(articles: list[tuple[Article, str, float]]) -> tuple[str, float, str]:
+def _build_reasoning(
+    ticker: str,
+    scored_articles: list[ScoredArticle],
+    direction: str,
+    confidence: float,
+) -> str:
+    """Build source-attributed reasoning text for the sentiment report.
+
+    Includes the article count, aggregate direction, average confidence, and
+    up to the top 5 headlines sorted by confidence descending. Every headline
+    is paired with its retrievable NewsAPI source URL.
+    """
+    lines = [
+        f"Sentiment analysis for {ticker}: {len(scored_articles)} articles, "
+        f"aggregate direction {direction} (confidence {confidence:.2f})."
+    ]
+    top_articles = sorted(
+        scored_articles, key=lambda scored: scored.confidence, reverse=True
+    )[:5]
+    for scored in top_articles:
+        article = scored.article
+        lines.append(
+            f"- [{scored.direction}] {article.title} "
+            f"(score {scored.confidence:.2f}) [Source: {article.url}]"
+        )
+    return "\n".join(lines)[:10000]
+
+
+def _aggregate(
+    ticker: str, scored_articles: list[ScoredArticle]
+) -> tuple[str, float, str]:
     """Aggregate per-article direction/confidence into a single signal.
 
     Direction is chosen by plurality vote; ties resolve to "neutral".
     Confidence is the simple average of per-article confidence scores.
     """
-    if not articles:
+    if not scored_articles:
         return "neutral", 0.0, "No articles available for sentiment aggregation."
 
-    counts = Counter(direction for _, direction, _ in articles)
+    counts = Counter(scored.direction for scored in scored_articles)
     bullish = counts.get("bullish", 0)
     bearish = counts.get("bearish", 0)
     neutral = counts.get("neutral", 0)
@@ -119,20 +152,15 @@ def _aggregate(articles: list[tuple[Article, str, float]]) -> tuple[str, float, 
     else:
         direction = "neutral"
 
-    avg_confidence = sum(score for _, _, score in articles) / len(articles)
-
-    lines = [
-        f"Sentiment analysis for the queried ticker: {len(articles)} articles, "
-        f"aggregate direction {direction} (confidence {avg_confidence:.2f}).",
-        "Top headlines:",
-    ]
-    for article, art_direction, score in articles[:5]:
-        lines.append(
-            f"- [{art_direction}] {article.title} (score {score:.2f}) "
-            f"[Source: {article.url}]"
-        )
-
-    reasoning = "\n".join(lines)
+    avg_confidence = sum(scored.confidence for scored in scored_articles) / len(
+        scored_articles
+    )
+    reasoning = _build_reasoning(
+        ticker=ticker,
+        scored_articles=scored_articles,
+        direction=direction,
+        confidence=avg_confidence,
+    )
     return direction, avg_confidence, reasoning
 
 
@@ -155,18 +183,18 @@ async def _analyze(ticker: str) -> AgentReport:
         finally:
             await client.close()
 
-        scored: list[tuple[Article, str, float]] = []
+        scored: list[ScoredArticle] = []
         for article in articles:
             direction, confidence = _classify_article(article)
-            scored.append((article, direction, confidence))
+            scored.append(ScoredArticle(article, direction, confidence))
 
-        direction, confidence, reasoning = _aggregate(scored)
+        direction, confidence, reasoning = _aggregate(ticker, scored)
 
         report = AgentReport(
             agent_id="sentiment_analyst",
             direction=direction,  # type: ignore[arg-type]
             confidence=confidence,
-            reasoning=reasoning[:10000],
+            reasoning=reasoning,
         )
         log.info("sentiment_analysis_complete", direction=direction, confidence=confidence)
         return report

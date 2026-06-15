@@ -276,3 +276,97 @@ class TestSentimentAnalyst:
         assert "2 articles" in report.reasoning
         assert "aggregate direction" in report.reasoning
         assert "confidence" in report.reasoning
+
+
+class FakeRouter:
+    """Fake ModelRouter for unit testing the LLM fallback path."""
+
+    def __init__(self, response: str = "positive (0.85)", raise_on_invoke: bool = False):
+        self.response = response
+        self.raise_on_invoke = raise_on_invoke
+        self.invoked = False
+        self.last_prompt: str | None = None
+
+    def get_fast_model(self):
+        model = MagicMock()
+
+        def _invoke(prompt: str):
+            self.invoked = True
+            self.last_prompt = prompt
+            if self.raise_on_invoke:
+                raise RuntimeError("LLM failure")
+            return MagicMock(content=self.response)
+
+        model.invoke = _invoke
+        return model
+
+
+class TestFallback:
+    """Plan 04-05: LLM fallback for low-confidence FinBERT classifications."""
+
+    def test_llm_fallback_returns_none_for_missing_router(self):
+        """_llm_fallback returns None when no router is available."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+        assert sa_module._llm_fallback("some text", None) is None
+
+    def test_llm_fallback_triggers_below_threshold(
+        self, mocked_articles, monkeypatch
+    ):
+        """When FinBERT confidence is below 0.4, the LLM fallback is used."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        def _low_conf_pipeline(text: str) -> list[dict]:
+            return [{"label": "neutral", "score": 0.3}]
+
+        monkeypatch.setattr(sa_module, "_get_finbert", lambda: _low_conf_pipeline)
+
+        fake_router = FakeRouter("positive (0.85)")
+        article = mocked_articles[0]
+        direction, confidence = sa_module._classify_article(article, router=fake_router)
+
+        assert direction == "bullish"
+        assert confidence == 0.85
+        assert fake_router.invoked is True
+
+    def test_llm_fallback_skips_above_threshold(self, mocked_articles, monkeypatch):
+        """When FinBERT confidence is 0.4 or above, the LLM is not called."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        def _high_conf_pipeline(text: str) -> list[dict]:
+            return [{"label": "neutral", "score": 0.6}]
+
+        monkeypatch.setattr(sa_module, "_get_finbert", lambda: _high_conf_pipeline)
+
+        fake_router = FakeRouter("positive (0.85)")
+        article = mocked_articles[0]
+        direction, confidence = sa_module._classify_article(article, router=fake_router)
+
+        assert direction == "neutral"
+        assert confidence == 0.6
+        assert fake_router.invoked is False
+
+    def test_llm_fallback_failure_keeps_finbert(
+        self, mocked_articles, monkeypatch
+    ):
+        """If the LLM fallback raises, the original FinBERT result is kept."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+
+        def _low_conf_pipeline(text: str) -> list[dict]:
+            return [{"label": "neutral", "score": 0.3}]
+
+        monkeypatch.setattr(sa_module, "_get_finbert", lambda: _low_conf_pipeline)
+
+        fake_router = FakeRouter(raise_on_invoke=True)
+        article = mocked_articles[0]
+        direction, confidence = sa_module._classify_article(article, router=fake_router)
+
+        assert direction == "neutral"
+        assert confidence == 0.3

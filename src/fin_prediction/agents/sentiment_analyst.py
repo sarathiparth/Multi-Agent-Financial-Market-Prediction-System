@@ -10,6 +10,7 @@ discover it without graph modifications.
 
 import asyncio
 import os
+import re
 from collections import Counter
 from collections import namedtuple
 from typing import Any, Literal
@@ -17,14 +18,18 @@ from typing import Any, Literal
 import structlog
 from transformers import pipeline
 
+from fin_prediction.config.settings import ModelRoutingSettings
 from fin_prediction.data.news.client import NewsApiClient
 from fin_prediction.data.news.models import Article
 from fin_prediction.orchestration.blackboard import AgentReport
 from fin_prediction.orchestration.registry import register_agent
+from fin_prediction.orchestration.router import ModelRouter
 
 logger = structlog.get_logger("fin_prediction")
 
 Signal = Literal["bullish", "bearish", "neutral"]
+
+LLM_FALLBACK_THRESHOLD: float = 0.4
 
 ScoredArticle = namedtuple("ScoredArticle", ["article", "direction", "confidence"])
 
@@ -49,6 +54,7 @@ def _safe_report(ticker: str, reason: str) -> AgentReport:
 # ---------------------------------------------------------------------------
 
 _finbert: Any | None = None
+_router: ModelRouter | None = None
 
 LABEL_TO_DIRECTION = {
     "positive": "bullish",
@@ -75,25 +81,106 @@ def _get_finbert() -> Any:
     return _finbert
 
 
+def _get_router() -> ModelRouter | None:
+    """Lazily initialize and cache a ModelRouter when model routing is enabled.
+
+    Construction is guarded so the agent keeps working even if no LLM is
+    configured or the router fails to initialize.
+    """
+    global _router
+    if _router is not None:
+        return _router
+    try:
+        settings = ModelRoutingSettings()
+        if not settings.enabled:
+            return None
+        _router = ModelRouter(settings)
+        return _router
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Article classification
 # ---------------------------------------------------------------------------
 
 
-def _classify_article(article: Article) -> tuple[str, float]:
-    """Classify a single article using the cached FinBERT pipeline.
+def _parse_llm_sentiment(content: str) -> tuple[str, float] | None:
+    """Parse an LLM response into a (label, confidence) tuple.
+
+    Looks for one of positive/negative/neutral (case-insensitive) and the
+    first decimal number in the response. Returns None if parsing fails.
+    """
+    text = content.strip().lower()
+    label: str | None = None
+    for candidate in LABEL_TO_DIRECTION:
+        if re.search(rf"\b{re.escape(candidate)}\b", text):
+            label = candidate
+            break
+    if label is None:
+        return None
+    match = re.search(r"\b(\d+\.\d+|\.\d+|\d+)\b", text)
+    if not match:
+        return None
+    try:
+        score = float(match.group())
+    except ValueError:
+        return None
+    return label, max(0.0, min(1.0, score))
+
+
+def _llm_fallback(text: str, router: ModelRouter) -> tuple[str, float] | None:
+    """Re-evaluate low-confidence article text with the configured fast LLM.
+
+    Returns a (label, confidence) tuple on success, or None on any failure
+    so the caller can keep the original FinBERT result.
+    """
+    if router is None:
+        return None
+    llm = router.get_fast_model()
+    prompt = (
+        "Classify the sentiment of the following financial news text as exactly one of: "
+        "positive, negative, or neutral. Respond with only the label and a confidence score "
+        "between 0.0 and 1.0, for example: 'positive (0.85)'.\n\n"
+        f"{text[:512]}"
+    )
+    try:
+        response = llm.invoke(prompt)
+        content = getattr(response, "content", str(response))
+        return _parse_llm_sentiment(content)
+    except Exception:
+        return None
+
+
+def _classify_article(
+    article: Article, router: ModelRouter | None = None
+) -> tuple[str, float]:
+    """Classify a single article using FinBERT, with optional LLM fallback.
 
     Maps FinBERT labels to directional signals:
       positive -> bullish
       negative -> bearish
       neutral  -> neutral
 
-    Returns a (direction, confidence) tuple where confidence is the model's
-    softmax score for the predicted label.
+    If FinBERT confidence is below LLM_FALLBACK_THRESHOLD and a ModelRouter
+    is available, the article is re-evaluated by the configured fast_model.
+    Any LLM failure preserves the original FinBERT result.
     """
     result = _get_finbert()(article.classification_text)[0]
     direction = LABEL_TO_DIRECTION[result["label"].lower()]
-    return direction, result["score"]
+    confidence = result["score"]
+
+    if confidence < LLM_FALLBACK_THRESHOLD:
+        if router is None:
+            router = _get_router()
+        if router is not None:
+            fallback = _llm_fallback(article.classification_text, router)
+            if fallback is not None:
+                label, score = fallback
+                direction = LABEL_TO_DIRECTION[label]
+                confidence = score
+
+    return direction, confidence
 
 
 # ---------------------------------------------------------------------------

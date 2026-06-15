@@ -29,6 +29,9 @@ Thumbs.db
 config/local.yaml
 *.local.yaml
 
+# Allow .env.example to be committed as a template
+!.env.example
+
 # Poetry
 poetry.lock
 

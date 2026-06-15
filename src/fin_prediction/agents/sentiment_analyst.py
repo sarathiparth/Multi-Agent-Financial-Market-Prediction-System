@@ -1,9 +1,8 @@
 """Sentiment Analysis Agent — financial news sentiment signal generator.
 
 Fetches recent financial news articles for a ticker via NewsAPI, classifies
-each article with a deterministic stub classifier (FinBERT integration is
-planned for Plan 04-03), aggregates directional votes and confidence, and
-returns a structured AgentReport.
+each article locally with the HuggingFace ProsusAI/finbert model, aggregates
+directional votes and average confidence, and returns a structured AgentReport.
 
 The agent is registered at import time so the orchestration fan-out node can
 discover it without graph modifications.

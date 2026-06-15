@@ -150,10 +150,12 @@ def _llm_fallback(text: str, router: ModelRouter) -> tuple[str, float] | None:
         return None
     llm = router.get_fast_model()
     prompt = (
-        "Classify the sentiment of the following financial news text as exactly one of: "
+        "Classify the sentiment of the financial news text below as exactly one of: "
         "positive, negative, or neutral. Respond with only the label and a confidence score "
         "between 0.0 and 1.0, for example: 'positive (0.85)'.\n\n"
-        f"{text[:512]}"
+        "---BEGIN TEXT---\n"
+        f"{text[:512]}\n"
+        "---END TEXT---"
     )
     try:
         response = llm.invoke(prompt)

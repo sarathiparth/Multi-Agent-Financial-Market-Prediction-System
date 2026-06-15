@@ -91,7 +91,9 @@ def _get_router() -> ModelRouter | None:
     if _router is not None:
         return _router
     try:
-        settings = ModelRoutingSettings()
+        from fin_prediction.config.settings import Settings
+
+        settings = Settings.load().model_routing
         if not settings.enabled:
             return None
         _router = ModelRouter(

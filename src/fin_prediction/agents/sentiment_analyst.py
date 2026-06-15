@@ -23,7 +23,7 @@ from fin_prediction.data.news.client import NewsApiClient
 from fin_prediction.data.news.models import Article
 from fin_prediction.orchestration.blackboard import AgentReport
 from fin_prediction.orchestration.registry import register_agent
-from fin_prediction.orchestration.router import ModelRouter
+from fin_prediction.orchestration.router import ModelConfig, ModelRouter
 
 logger = structlog.get_logger("fin_prediction")
 
@@ -94,7 +94,12 @@ def _get_router() -> ModelRouter | None:
         settings = ModelRoutingSettings()
         if not settings.enabled:
             return None
-        _router = ModelRouter(settings)
+        _router = ModelRouter(
+            ModelConfig(
+                fast_model=settings.fast_model,
+                reasoning_model=settings.reasoning_model,
+            )
+        )
         return _router
     except Exception:
         return None

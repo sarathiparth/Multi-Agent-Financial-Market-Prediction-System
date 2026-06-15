@@ -106,11 +106,11 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 04-02-PLAN.md — Sentiment analyst skeleton and registration
+- [x] 04-02-PLAN.md — Sentiment analyst skeleton and registration
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 04-03-PLAN.md — FinBERT local classifier and dependencies
+- [x] 04-03-PLAN.md — FinBERT local classifier and dependencies
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -165,6 +165,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Core CLI | 3/6 | In Progress|  |
 | 2. Orchestration Foundation | 5/5 | Complete | ✓ |
 | 3. Technical Analysis Agent | 4/4 | Complete   | 2026-06-14 |
-| 4. Sentiment Analysis Agent | 1/6 | In Progress|  |
+| 4. Sentiment Analysis Agent | 3/6 | In Progress|  |
 | 5. Ensemble Engine | 0/0 | Not started | - |
 | 6. Backtesting Framework | 0/0 | Not started | - |

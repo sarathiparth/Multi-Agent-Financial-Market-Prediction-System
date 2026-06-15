@@ -277,6 +277,64 @@ class TestSentimentAnalyst:
         assert "aggregate direction" in report.reasoning
         assert "confidence" in report.reasoning
 
+    def test_aggregate_report(self, mocked_articles):
+        """_aggregate returns correct direction, average confidence, and source-attributed reasoning."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+        ScoredArticle = sa_module.ScoredArticle
+
+        # Two bullish + one bearish → plurality bullish
+        scored = [
+            ScoredArticle(mocked_articles[0], "bullish", 0.9),
+            ScoredArticle(mocked_articles[1], "bearish", 0.75),
+            ScoredArticle(mocked_articles[2], "bullish", 0.85),
+        ]
+        direction, confidence, reasoning = sa_module._aggregate("MSFT", scored)
+
+        assert direction == "bullish"
+        assert confidence == pytest.approx((0.9 + 0.75 + 0.85) / 3)
+
+        # Reasoning format checks
+        assert "MSFT" in reasoning
+        assert "3 articles" in reasoning
+        assert "aggregate direction bullish" in reasoning
+        assert "confidence" in reasoning
+        for s in scored:
+            assert s.article.title in reasoning
+            assert f"[Source: {s.article.url}]" in reasoning
+
+    def test_aggregate_report_ties_resolve_neutral(self):
+        """_aggregate resolves tied plurality to neutral."""
+        import sys
+        from datetime import datetime, timezone
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+        ScoredArticle = sa_module.ScoredArticle
+
+        art = lambda t: Article(
+            title=t, url="https://example.com/a",
+            published_at=datetime.now(timezone.utc), source="Test"
+        )
+        scored = [
+            ScoredArticle(art("Bullish A"), "bullish", 0.6),
+            ScoredArticle(art("Bearish B"), "bearish", 0.7),
+        ]
+        direction, confidence, reasoning = sa_module._aggregate("EQTL", scored)
+        assert direction == "neutral"
+        assert confidence == pytest.approx(0.65)
+        assert "EQTL" in reasoning
+
+    def test_aggregate_report_empty_articles(self):
+        """_aggregate returns neutral/0.0 for empty articles list."""
+        import sys
+
+        sa_module = sys.modules["fin_prediction.agents.sentiment_analyst"]
+        direction, confidence, reasoning = sa_module._aggregate("EMPTY", [])
+        assert direction == "neutral"
+        assert confidence == 0.0
+        assert "No articles available" in reasoning
+
 
 class TestSentimentCycle:
     """Plan 04-06: Full-cycle integration test with all external calls mocked."""

@@ -6,6 +6,7 @@ Provides:
 - db_session: async session with schema created and torn down per test
 - newsapi_client: NewsApiClient bound to a test API key
 - mocked_articles: list of Article instances for consistent test data
+- finbert_pipeline: stub HuggingFace pipeline returning predictable labels/scores
 
 Alembic migrations are NOT applied via CLI — instead, Base.metadata.create_all
 is used for faster test setup. Full migration testing is done separately.
@@ -155,5 +156,12 @@ def mocked_articles() -> list[Article]:
             url="https://example.com/apple-supply-chain",
             published_at=datetime(2026, 6, 14, 12, 30, 0, tzinfo=timezone.utc),
             source="Reuters",
+        ),
+        Article(
+            title="Apple Unveils New AI Features for Developers",
+            description="The announcement was met with cautious optimism.",
+            url="https://example.com/apple-ai-features",
+            published_at=datetime(2026, 6, 14, 14, 0, 0, tzinfo=timezone.utc),
+            source="CNBC",
         ),
     ]

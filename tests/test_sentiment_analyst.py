@@ -242,3 +242,37 @@ class TestSentimentAnalyst:
         assert report.agent_id == "sentiment_analyst"
         assert report.direction == "bullish"
         assert report.confidence == 0.9
+
+    def test_reasoning_includes_sources(self, finbert_pipeline, mocked_articles, monkeypatch):
+        """Every headline and score in the reasoning is paired with its source URL."""
+        import re
+        import sys
+
+        from fin_prediction.agents.sentiment_analyst import sentiment_analyst
+        import fin_prediction.data.news.client as client_module
+
+        monkeypatch.setenv("NEWSAPI_KEY", "test-key")
+
+        async def _fake_fetch(_self, _ticker: str) -> list[Article]:
+            return list(mocked_articles)
+
+        monkeypatch.setattr(client_module.NewsApiClient, "fetch_articles", _fake_fetch)
+        monkeypatch.setattr(
+            sys.modules["fin_prediction.agents.sentiment_analyst"],
+            "_get_finbert",
+            lambda: finbert_pipeline,
+        )
+
+        report = sentiment_analyst("AAPL")
+        assert isinstance(report, AgentReport)
+
+        expected_urls = {str(article.url) for article in mocked_articles}
+        found_urls = set(re.findall(r"\[Source: (https?://[^\]]+)\]", report.reasoning))
+        assert found_urls == expected_urls
+
+        for article in mocked_articles:
+            assert article.title in report.reasoning
+
+        assert "2 articles" in report.reasoning
+        assert "aggregate direction" in report.reasoning
+        assert "confidence" in report.reasoning

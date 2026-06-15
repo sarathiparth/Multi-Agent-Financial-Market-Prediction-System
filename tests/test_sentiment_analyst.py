@@ -216,7 +216,7 @@ class TestSentimentAnalyst:
         assert report.agent_id == "sentiment_analyst"
         assert report.direction == "bullish"
         assert report.confidence == 0.9
-        assert "2 articles" in report.reasoning
+        assert f"{len(mocked_articles)} articles" in report.reasoning
 
     def test_asyncio_run_bridge(self, finbert_pipeline, mocked_articles, monkeypatch):
         """The sync wrapper runs the async core and returns an AgentReport."""
@@ -273,7 +273,7 @@ class TestSentimentAnalyst:
         for article in mocked_articles:
             assert article.title in report.reasoning
 
-        assert "2 articles" in report.reasoning
+        assert f"{len(mocked_articles)} articles" in report.reasoning
         assert "aggregate direction" in report.reasoning
         assert "confidence" in report.reasoning
 

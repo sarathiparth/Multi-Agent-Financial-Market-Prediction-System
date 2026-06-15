@@ -306,8 +306,14 @@ def sentiment_analyst(ticker: str) -> AgentReport:
     """Synchronous entry point used by the orchestration graph.
 
     Bridges the sync LangGraph node execution to the async analysis core.
+    Detects a running event loop to avoid RuntimeError from
+    asyncio.run() when called from an async context.
     """
-    return asyncio.run(_analyze(ticker))
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(_analyze(ticker))
+    return asyncio.run_coroutine_threadsafe(_analyze(ticker), loop).result()
 
 
 # ---------------------------------------------------------------------------

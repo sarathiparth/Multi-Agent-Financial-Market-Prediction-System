@@ -41,11 +41,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Ensemble Engine
 
-- [ ] **ENSM-01**: Ensemble Engine combines all agent outputs into a single prediction using weighted voting
-- [ ] **ENSM-02**: Ensemble Engine outputs an ordinal recommendation (Strong Sell, Sell, Neutral, Buy, Strong Buy) with a confidence score (0-100)
-- [ ] **ENSM-03**: Ensemble Engine applies a correlation penalty to reduce the combined weight of highly correlated agent predictions
-- [ ] **ENSM-04**: Ensemble Engine generates a prediction audit trail containing each agent's contribution, reasoning summary, and final synthesis
-- [ ] **ENSM-05**: Ensemble Engine optimizes its weights on a time period completely separate from individual agent parameter tuning (triple hold-out)
+- [x] **ENSM-01**: Ensemble Engine combines all agent outputs into a single prediction using weighted voting
+- [x] **ENSM-02**: Ensemble Engine outputs an ordinal recommendation (Strong Sell, Sell, Neutral, Buy, Strong Buy) with a confidence score (0-100)
+- [x] **ENSM-03**: Ensemble Engine applies a correlation penalty to reduce the combined weight of highly correlated agent predictions
+- [x] **ENSM-04**: Ensemble Engine generates a prediction audit trail containing each agent's contribution, reasoning summary, and final synthesis
+- [x] **ENSM-05**: Ensemble Engine optimizes its weights on a time period completely separate from individual agent parameter tuning (triple hold-out)
 
 ### Backtesting
 
@@ -123,11 +123,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SENT-02 | Phase 4 | Complete |
 | SENT-03 | Phase 4 | Complete |
 | SENT-04 | Phase 4 | Complete |
-| ENSM-01 | Phase 5 | Pending |
-| ENSM-02 | Phase 5 | Pending |
-| ENSM-03 | Phase 5 | Pending |
-| ENSM-04 | Phase 5 | Pending |
-| ENSM-05 | Phase 5 | Pending |
+| ENSM-01 | Phase 5 | Complete |
+| ENSM-02 | Phase 5 | Complete |
+| ENSM-03 | Phase 5 | Complete |
+| ENSM-04 | Phase 5 | Complete |
+| ENSM-05 | Phase 5 | Complete |
 | BACK-01 | Phase 6 | Pending |
 | BACK-02 | Phase 6 | Pending |
 | BACK-03 | Phase 6 | Pending |

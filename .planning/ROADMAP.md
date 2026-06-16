@@ -38,7 +38,7 @@ Plans:
 - [x] 01-03-PLAN.md — DataSource Protocol, yfinance adapter, repository, CLI ingest command, ingestion pipeline
 - [x] 01-04-PLAN.md — Gap detection via exchange_calendars with inline marker insertion
 - [x] 01-05-PLAN.md — TA-Lib indicator computation (15 indicators) wired into ingestion pipeline
-- [ ] 01-06-PLAN.md — Quality report CLI command showing coverage stats and gap details
+- [x] 01-06-PLAN.md — Quality report CLI command showing coverage stats and gap details
 
 ### Phase 2: Orchestration Foundation
 
@@ -137,7 +137,21 @@ Plans:
   3. User can inspect a prediction audit trail showing each agent's contribution, reasoning summary, and final synthesis
   4. User can verify that ensemble weights are optimized on a time period completely separate from individual agent parameter tuning (triple hold-out)
 
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+**Wave 0**
+
+- [x] 05-01-PLAN.md — Test infrastructure, conftest fixtures, EnsembleResult model update (weights, weight_source)
+
+**Wave 1** *(parallel: 05-02 + 05-04)*
+
+- [ ] 05-02-PLAN.md — Pure functions for weighted voting, correlation penalty, recommendation mapping, audit trail builder
+- [ ] 05-04-PLAN.md — Weight optimizer utility with grid search and triple hold-out (ENSM-05)
+
+**Wave 2**
+
+- [ ] 05-03-PLAN.md — ensemble_node wiring with sync→async bridge, error handling, integration tests
 
 ### Phase 6: Backtesting Framework
 
@@ -162,9 +176,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core CLI | 3/6 | In Progress|  |
+| 1. Core CLI | 6/6 | Complete | 2026-06-13 |
 | 2. Orchestration Foundation | 5/5 | Complete | ✓ |
 | 3. Technical Analysis Agent | 4/4 | Complete   | 2026-06-14 |
-| 4. Sentiment Analysis Agent | 6/6 | Complete   | 2026-06-15 |
-| 5. Ensemble Engine | 0/0 | Not started | - |
+| 4. Sentiment Analysis Agent | 6/6 | Complete    | 2026-06-16 |
+| 5. Ensemble Engine | 1/4 | In Progress|  |
 | 6. Backtesting Framework | 0/0 | Not started | - |

@@ -36,9 +36,9 @@ class EnsembleResult(BaseModel):
         default_factory=dict,
         description="Agent weights used for this ensemble run",
     )
-    weight_source: Literal["static", "optimized"] = Field(
+    weight_source: Literal["static", "static_with_penalty", "optimized"] = Field(
         default="static",
-        description="Source of weight values — static (1/N) or optimized via triple hold-out",
+        description="Source of weight values — static (1/N), static_with_penalty (correlation-adjusted), or optimized via triple hold-out",
     )
     audit_trail: str = Field(default="", max_length=50000)
 

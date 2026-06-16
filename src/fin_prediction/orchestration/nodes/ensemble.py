@@ -2,6 +2,8 @@
 recommendation mapping, and audit trail generation."""
 
 import asyncio
+import json
+import os
 from datetime import datetime, timezone
 
 import numpy as np
@@ -496,29 +498,175 @@ def _truncate_audit(
 
 
 # ---------------------------------------------------------------------------
-# Stub — ensemble_node rewritten in Plan 03
+# Load optimized weights (ENSM-05 integration)
+# ---------------------------------------------------------------------------
+
+
+def _load_optimized_weights(ticker: str) -> tuple[dict[str, float], str] | None:
+    """Load persisted optimized weights for ticker if available.
+
+    Reads weights written by the weight optimizer CLI (--save flag).
+    Returns (weights_dict, weight_source_string) or None if no saved weights exist.
+    Weight source is "optimized" when weights are loaded from file.
+
+    Args:
+        ticker: Ticker symbol to look up in the weights file.
+
+    Returns:
+        tuple of (weights dict, "optimized") or None if unavailable.
+    """
+    weights_path = os.path.join("data", "ensemble_weights.json")
+    if not os.path.exists(weights_path):
+        return None
+    try:
+        with open(weights_path) as f:
+            data = json.load(f)
+        if data.get("ticker") != ticker:
+            return None  # Weights are for a different ticker — fall back to default
+        weights = data.get("weights")
+        if not weights or not isinstance(weights, dict) or len(weights) == 0:
+            return None
+        return (weights, "optimized")
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
+# ---------------------------------------------------------------------------
+# ensemble_node — sync entry point for LangGraph
 # ---------------------------------------------------------------------------
 
 
 def ensemble_node(state: PredictionBlackboard) -> dict:
-    """Stub: combine agent reports into ensemble result.
+    """Combine agent reports via weighted voting into EnsembleResult.
 
-    Phase 5 (Ensemble Engine) replaces this with real logic.
+    Orchestration sequence:
+    1. Determine warm-up state (historical cycle count < 20 → warm-up)
+    2. Compute initial weights (1/N per D-01)
+    3. If post-warm-up: compute correlation penalty matrix from historical data
+    4. Run weighted vote with (potentially adjusted) weights
+    5. Map winning direction + confidence to recommendation
+    6. Build structured audit trail
+    7. Return EnsembleResult with all fields populated
+
+    Error resilience: any exception inside the async core returns a neutral
+    fallback EnsembleResult with an error audit trail.
 
     Args:
-        state: Current PredictionBlackboard state.
+        state: Current PredictionBlackboard with agent_reports populated.
 
     Returns:
-        Dict with ensemble_result set to a neutral default.
+        dict: {"ensemble_result": EnsembleResult} for the blackboard.
     """
-    logger.info("ensemble_node_stub", agent_count=len(state.agent_reports))
-    return {
-        "ensemble_result": EnsembleResult(
-            recommendation="neutral",
-            confidence_score=0.0,
-            audit_trail="Stub: Phase 5 implements ensemble logic",
-        ),
-    }
+    log = logger.bind(ticker=state.ticker, cycle_id=state.cycle_id)
+    log.info("ensemble_node_started", agent_count=len(state.agent_reports))
+
+    if not state.agent_reports:
+        log.warning("ensemble_no_agent_reports")
+        return {
+            "ensemble_result": EnsembleResult(
+                recommendation="neutral",
+                confidence_score=0.0,
+                audit_trail="[WARN] No agent reports received — returned neutral fallback.",
+                weight_source="static",
+            ),
+        }
+
+    try:
+        result = asyncio.run(_async_ensemble(state))
+        log.info(
+            "ensemble_node_complete",
+            recommendation=result.recommendation,
+            confidence=result.confidence_score,
+            weight_source=result.weight_source,
+        )
+        return {"ensemble_result": result}
+    except Exception:
+        log.exception("ensemble_node_failed")
+        return {
+            "ensemble_result": EnsembleResult(
+                recommendation="neutral",
+                confidence_score=0.0,
+                audit_trail="[ERROR] Ensemble computation failed — returned neutral fallback.",
+                weight_source="static",
+            ),
+        }
 
 
-# ensemble_node rewritten in Plan 03 — the pure functions above are wired there.
+async def _async_ensemble(state: PredictionBlackboard) -> EnsembleResult:
+    """Async core: fetch historical data, compute weights, vote, build audit trail.
+
+    Args:
+        state: Current PredictionBlackboard with agent_reports populated.
+
+    Returns:
+        Populated EnsembleResult with all fields.
+    """
+    agent_ids = [r.agent_id for r in state.agent_reports]
+    warnings: list[str] = []
+    warmup_info: str | None = None
+
+    # Step 1: Try loading optimized weights (ENSM-05 integration)
+    loaded = _load_optimized_weights(state.ticker)
+    if loaded is not None:
+        weights, weight_source = loaded
+        log = logger.bind(ticker=state.ticker)
+        log.info("ensemble_using_optimized_weights", weights=weights)
+    else:
+        weights = _compute_initial_weights(agent_ids)
+        weight_source = "static"
+
+    # Step 2: Determine warm-up status
+    historical_signals: dict[str, list[float]] = await _fetch_historical_signals(
+        state.ticker, min_cycles=1
+    )
+    completed_cycles = len(next(iter(historical_signals.values()), []))
+
+    if completed_cycles < 20:
+        warmup_info = (
+            f"[INFO] Correlation penalty inactive: warm-up period"
+            f" ({completed_cycles}/20 cycles)"
+        )
+        log = logger.bind(ticker=state.ticker)
+        log.info("ensemble_warmup", completed=completed_cycles, required=20)
+    else:
+        # Fetch full history for correlation matrix
+        if weight_source == "static":
+            full_signals = await _fetch_historical_signals(state.ticker, min_cycles=20)
+            if full_signals and len(full_signals) >= 2:
+                adjusted = _compute_penalty_matrix(full_signals, weights)
+                if adjusted != weights:
+                    weight_source = "static_with_penalty"
+                    warnings.append(
+                        f"Correlation penalty applied: weights adjusted from"
+                        f" {weights} to {adjusted}"
+                    )
+                    weights = adjusted
+        # If weight_source is "optimized", skip correlation penalty
+        # (optimizer already accounts for this in its grid search)
+
+    # Step 3: Weighted vote
+    direction, avg_conf = _weighted_vote(state.agent_reports, weights)
+    recommendation = _map_recommendation(direction, avg_conf)
+    score = _confidence_score(avg_conf)
+
+    # Step 4: Build audit trail
+    audit_trail = _build_audit_trail(
+        ticker=state.ticker,
+        cycle_id=state.cycle_id,
+        agent_reports=state.agent_reports,
+        weights=weights,
+        weight_source=weight_source,
+        winning_direction=direction,
+        confidence_score=score,
+        recommendation=recommendation,
+        warmup_info=warmup_info,
+        warnings=warnings,
+    )
+
+    return EnsembleResult(
+        recommendation=recommendation,
+        confidence_score=score,
+        audit_trail=audit_trail,
+        weights=weights,
+        weight_source=weight_source,
+    )

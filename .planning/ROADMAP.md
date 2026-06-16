@@ -146,7 +146,7 @@ Plans:
 
 **Wave 1** *(parallel: 05-02 + 05-04)*
 
-- [ ] 05-02-PLAN.md — Pure functions for weighted voting, correlation penalty, recommendation mapping, audit trail builder
+- [x] 05-02-PLAN.md — Pure functions for weighted voting, correlation penalty, recommendation mapping, audit trail builder
 - [ ] 05-04-PLAN.md — Weight optimizer utility with grid search and triple hold-out (ENSM-05)
 
 **Wave 2**

@@ -28,10 +28,18 @@ class AgentReport(BaseModel):
 
 
 class EnsembleResult(BaseModel):
-    """Result from the ensemble engine (Phase 5, stub for now)."""
+    """Result from the ensemble engine — weighted vote with correlation penalty and audit trail."""
 
     recommendation: Literal["strong_sell", "sell", "neutral", "buy", "strong_buy"] = "neutral"
     confidence_score: float = Field(ge=0.0, le=100.0, default=0.0)
+    weights: dict[str, float] = Field(
+        default_factory=dict,
+        description="Agent weights used for this ensemble run",
+    )
+    weight_source: Literal["static", "optimized"] = Field(
+        default="static",
+        description="Source of weight values — static (1/N) or optimized via triple hold-out",
+    )
     audit_trail: str = Field(default="", max_length=50000)
 
 

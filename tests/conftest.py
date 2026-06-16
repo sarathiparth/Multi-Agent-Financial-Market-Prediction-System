@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from fin_prediction.data.models.base import Base
 from fin_prediction.data.news import Article, NewsApiClient
+from fin_prediction.orchestration.blackboard import AgentReport
 
 # ---------------------------------------------------------------------------
 # Event loop
@@ -158,6 +159,41 @@ def mixed_finbert_pipeline():
         return [{"label": "neutral", "score": 0.5}]
 
     return _pipeline
+
+
+# ---------------------------------------------------------------------------
+# Ensemble fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def sample_agent_reports() -> list[AgentReport]:
+    """Return a list of representative AgentReport instances for ensemble tests."""
+    return [
+        AgentReport(
+            agent_id="technical_analyst",
+            direction="bullish",
+            confidence=0.85,
+            reasoning="Strong RSI and MACD crossover — bullish momentum confirmed. Volume supports breakout above resistance at $195.",
+        ),
+        AgentReport(
+            agent_id="sentiment_analyst",
+            direction="bearish",
+            confidence=0.62,
+            reasoning="Supply chain worries weigh on sentiment. Analyst estimates cut for Q3 due to component shortages persisting longer than expected.",
+        ),
+    ]
+
+
+@pytest.fixture
+def sample_weights() -> dict[str, float]:
+    """Return equal (1/N) weights matching sample_agent_reports agent_ids."""
+    return {"technical_analyst": 0.5, "sentiment_analyst": 0.5}
+
+
+# ---------------------------------------------------------------------------
+# NewsAPI fixtures
+# ---------------------------------------------------------------------------
 
 
 @pytest.fixture

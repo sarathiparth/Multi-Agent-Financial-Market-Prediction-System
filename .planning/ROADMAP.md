@@ -10,7 +10,7 @@ Build a multi-agent AI system that generates actionable financial market predict
 - [x] **Phase 2: Orchestration Foundation** - LangGraph-based multi-agent workflow with state machine, blackboard, and model routing
 - [x] **Phase 3: Technical Analysis Agent** - Deterministic technical indicator computation with structured signal reports (completed 2026-06-13)
 - [x] **Phase 4: Sentiment Analysis Agent** - Financial news sentiment analysis using FinBERT with source-grounded output (completed 2026-06-15)
-- [ ] **Phase 5: Ensemble Engine** - Weighted voting ensemble with correlation penalty, audit trail, and triple hold-out optimization
+- [x] **Phase 5: Ensemble Engine** - Weighted voting ensemble with correlation penalty, audit trail, and triple hold-out optimization
 - [ ] **Phase 6: Backtesting Framework** - Walk-forward validation with CPCV, risk assessment, and point-in-time enforcement
 
 ## Phase Details
@@ -147,7 +147,7 @@ Plans:
 **Wave 1** *(parallel: 05-02 + 05-04)*
 
 - [x] 05-02-PLAN.md — Pure functions for weighted voting, correlation penalty, recommendation mapping, audit trail builder
-- [ ] 05-04-PLAN.md — Weight optimizer utility with grid search and triple hold-out (ENSM-05)
+- [x] 05-04-PLAN.md — Weight optimizer utility with grid search and triple hold-out (ENSM-05)
 
 **Wave 2**
 
@@ -180,5 +180,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 2. Orchestration Foundation | 5/5 | Complete | ✓ |
 | 3. Technical Analysis Agent | 4/4 | Complete   | 2026-06-14 |
 | 4. Sentiment Analysis Agent | 6/6 | Complete    | 2026-06-16 |
-| 5. Ensemble Engine | 1/4 | In Progress|  |
+| 5. Ensemble Engine | 4/4 | Complete | 2026-06-17 |
 | 6. Backtesting Framework | 0/0 | Not started | - |

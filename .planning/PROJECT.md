@@ -12,18 +12,17 @@ Generate actionable, well-reasoned financial market predictions by combining div
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ Data pipeline — ingest, normalize, and store market data from multiple sources — Phase 1
+- ✓ Multi-agent orchestration framework — agents can communicate, share context, and coordinate — Phase 2
+- ✓ Technical analysis agent — analyzes price patterns, indicators, and chart formations — Phase 3
+- ✓ Sentiment analysis agent — processes news, social media, and market sentiment signals — Phase 4
+- ✓ Ensemble prediction engine — combines agent outputs into correlation-penalized weighted predictions with confidence scores and full audit trail — Phase 5
 
 ### Active
 
-- [ ] Multi-agent orchestration framework — agents can communicate, share context, and coordinate
-- [ ] Technical analysis agent — analyzes price patterns, indicators, and chart formations
 - [ ] Fundamental analysis agent — evaluates company financials, earnings, and valuation metrics
-- [ ] Sentiment analysis agent — processes news, social media, and market sentiment signals
 - [ ] Macroeconomic agent — analyzes interest rates, inflation, GDP, and macro indicators
-- [ ] Ensemble prediction engine — combines agent outputs into weighted predictions with confidence scores
 - [ ] Backtesting framework — evaluate prediction accuracy against historical data
-- [ ] Data pipeline — ingest, normalize, and store market data from multiple sources
 
 ### Out of Scope
 
@@ -45,9 +44,9 @@ Financial market prediction is inherently complex and noisy. A multi-agent appro
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Multi-agent orchestration | Decomposition improves specialization and ensemble quality | — Pending |
-| Agent specialization by domain | Each agent focused on one analytical dimension | — Pending |
+| Multi-agent orchestration | Decomposition improves specialization and ensemble quality | Implemented — LangGraph state machine, blackboard, dynamic agent fan-out, model routing, and cycle persistence in Phase 2 |
+| Agent specialization by domain | Each agent focused on one analytical dimension | Implemented — technical analyst (Phase 3) and sentiment analyst (Phase 4) registered and producing structured AgentReports |
 
 ---
 
-*Last updated: 2025-06-13 after initialization*
+*Last updated: 2026-06-16 after Phase 4 completion*

@@ -151,7 +151,7 @@ Plans:
 
 **Wave 2**
 
-- [ ] 05-03-PLAN.md — ensemble_node wiring with sync→async bridge, error handling, integration tests
+- [x] 05-03-PLAN.md — ensemble_node wiring with sync→async bridge, error handling, integration tests
 
 ### Phase 6: Backtesting Framework
 

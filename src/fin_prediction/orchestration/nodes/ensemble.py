@@ -581,7 +581,10 @@ def ensemble_node(state: PredictionBlackboard) -> dict:
         )
         return {"ensemble_result": result}
     except Exception:
-        log.exception("ensemble_node_failed")
+        try:
+            log.exception("ensemble_node_failed")
+        except Exception:
+            pass
         return {
             "ensemble_result": EnsembleResult(
                 recommendation="neutral",

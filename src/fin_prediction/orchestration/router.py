@@ -11,9 +11,51 @@ deprecated LLMRouterChain.
 import structlog
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 logger = structlog.get_logger("fin_prediction")
+
+# Providers supported by langchain's init_chat_model.  This list is the
+# gate that makes ModelConfig fail fast on a typo or unsupported provider.
+SUPPORTED_PROVIDERS = frozenset({
+    "ollama",
+    "openai",
+    "anthropic",
+    "azure_openai",
+    "google_vertexai",
+    "google_genai",
+    "mistralai",
+    "groq",
+    "cohere",
+    "fireworks",
+    "together",
+    "ai21",
+    "bedrock",
+    "huggingface",
+    "deepseek",
+})
+
+
+def _validate_model_spec(value: str, field_name: str) -> str:
+    """Validate a ``provider:model`` string.
+
+    Raises:
+        ValueError: If the value is empty, lacks a colon, or uses an
+            unsupported provider.
+    """
+    if not value or not isinstance(value, str):
+        raise ValueError(f"{field_name} must be a non-empty string")
+    if ":" not in value:
+        raise ValueError(
+            f"{field_name} must be in 'provider:model' format, got '{value}'"
+        )
+    provider, _, _ = value.partition(":")
+    if provider not in SUPPORTED_PROVIDERS:
+        raise ValueError(
+            f"{field_name} uses unsupported provider '{provider}'. "
+            f"Supported providers: {', '.join(sorted(SUPPORTED_PROVIDERS))}"
+        )
+    return value
 
 
 class ModelConfig(BaseModel):
@@ -21,6 +63,11 @@ class ModelConfig(BaseModel):
 
     fast_model: str = "ollama:llama3"
     reasoning_model: str = "ollama:phi3"
+
+    @field_validator("fast_model", "reasoning_model")
+    @classmethod
+    def _check_model_spec(cls, value: str, info) -> str:
+        return _validate_model_spec(value, info.field_name)
 
 
 class ModelRouter:

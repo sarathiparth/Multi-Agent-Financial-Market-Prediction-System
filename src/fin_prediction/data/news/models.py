@@ -1,6 +1,6 @@
 """News article data models.
 
-Defines the Pydantic Article model used by the NewsAPI client and the
+Defines the Pydantic Article model used by the Finnhub client and the
 sentiment analyst agent. Keeps validation strict and serialization-safe.
 """
 
@@ -10,9 +10,9 @@ from pydantic import BaseModel, Field, HttpUrl
 
 
 class Article(BaseModel):
-    """A financial news article returned by the NewsAPI client.
+    """A financial news article returned by the Finnhub client.
 
-    Validates the response shape from NewsAPI's /v2/everything endpoint
+    Validates the response shape from Finnhub's /v1/company-news endpoint
     and provides a convenience property for the text used by FinBERT.
     """
 

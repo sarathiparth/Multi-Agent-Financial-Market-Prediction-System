@@ -10,6 +10,7 @@ can discover it without graph modifications.
 
 import asyncio
 from collections import Counter
+from datetime import date
 from typing import Literal
 
 import structlog
@@ -172,11 +173,17 @@ def _vote_trend(row: IndicatorRow, close: float) -> list[tuple[str, str]]:
     else:
         votes.append(("bearish", f"price below EMA20 ({row.ema_20})"))
 
-    # ADX: >25 trending → neutral (no directional bias)
+    # ADX: >25 trending with price relative to SMA20 -> bullish/bearish, else neutral
     if row.adx is None:
         votes.append(_neutral())
     elif row.adx > ADX_TRENDING:
-        votes.append(_neutral(f"ADX trending ({row.adx})"))
+        if row.sma_20 is not None:
+            if close > row.sma_20:
+                votes.append(("bullish", f"ADX trending bullish ({row.adx} with price > SMA20)"))
+            else:
+                votes.append(("bearish", f"ADX trending bearish ({row.adx} with price <= SMA20)"))
+        else:
+            votes.append(_neutral(f"ADX trending but SMA20 missing ({row.adx})"))
     else:
         votes.append(_neutral(f"ADX weak ({row.adx})"))
 
@@ -240,12 +247,20 @@ def _vote_volatility(row: IndicatorRow, close: float) -> list[tuple[str, str]]:
     return votes
 
 
-def _vote_volume(row: IndicatorRow, close: float) -> list[tuple[str, str]]:
+def _vote_volume(row: IndicatorRow, close: float, obv_sma_20: float | None = None) -> list[tuple[str, str]]:
     """Cast volume-indicator votes."""
     votes: list[tuple[str, str]] = []
 
-    # OBV: single-row limitation → neutral
-    votes.append(_neutral(f"OBV ({row.obv})" if row.obv is not None else "OBV missing"))
+    # OBV: compare current OBV to its 20-day SMA (Phase 4.1)
+    if row.obv is None:
+        votes.append(_neutral("OBV missing"))
+    elif obv_sma_20 is not None:
+        if row.obv > obv_sma_20:
+            votes.append(("bullish", f"OBV above 20-day SMA ({row.obv:.0f} > {obv_sma_20:.0f})"))
+        else:
+            votes.append(("bearish", f"OBV below 20-day SMA ({row.obv:.0f} <= {obv_sma_20:.0f})"))
+    else:
+        votes.append(_neutral(f"OBV neutral ({row.obv:.0f}, SMA missing)"))
 
     # VWAP
     if row.vwap is None:
@@ -287,8 +302,13 @@ def _vote_ichimoku(row: IndicatorRow, close: float) -> list[tuple[str, str]]:
     else:
         votes.append(("bearish", f"Tenkan below Kijun ({row.ichimoku_tenkan} < {row.ichimoku_kijun})"))
 
-    # Kijun baseline: no standalone directional vote
-    votes.append(_neutral(f"Kijun ({row.ichimoku_kijun})"))
+    # Kijun baseline: price above Kijun -> bullish, below -> bearish (Phase 4.1)
+    if row.ichimoku_kijun is None:
+        votes.append(_neutral())
+    elif close > row.ichimoku_kijun:
+        votes.append(("bullish", f"price above Ichimoku Kijun ({row.ichimoku_kijun})"))
+    else:
+        votes.append(("bearish", f"price below Ichimoku Kijun ({row.ichimoku_kijun})"))
 
     # Senkou Span A
     if row.ichimoku_senkou_a is None:
@@ -317,13 +337,14 @@ def _vote_ichimoku(row: IndicatorRow, close: float) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------------------
 
 
-def _evaluate(row: IndicatorRow, close: float, ticker: str) -> tuple[str | None, float, str]:
+def _evaluate(row: IndicatorRow, close: float, ticker: str, obv_sma_20: float | None = None) -> tuple[str | None, float, str]:
     """Apply threshold rules to all 25 IndicatorRow columns and return signal.
 
     Args:
         row: Latest IndicatorRow for the ticker.
         close: Latest closing price for the ticker.
         ticker: Ticker symbol (for reasoning text).
+        obv_sma_20: Optional 20-day SMA of OBV to check OBV trend.
 
     Returns:
         Tuple of (direction, confidence, reasoning). ``direction`` is ``None``
@@ -334,7 +355,7 @@ def _evaluate(row: IndicatorRow, close: float, ticker: str) -> tuple[str | None,
     votes.extend(_vote_trend(row, close))
     votes.extend(_vote_bollinger(row, close))
     votes.extend(_vote_volatility(row, close))
-    votes.extend(_vote_volume(row, close))
+    votes.extend(_vote_volume(row, close, obv_sma_20))
     votes.extend(_vote_stochastic(row))
     votes.extend(_vote_ichimoku(row, close))
 
@@ -356,22 +377,21 @@ def _evaluate(row: IndicatorRow, close: float, ticker: str) -> tuple[str | None,
     neutral_count = counts.get("neutral", 0)
 
     # Strict plurality: winner must exceed BOTH other categories
+    max_count = max(bullish_count, bearish_count, neutral_count)
     direction: str | None
-    confidence: float
     if bullish_count > bearish_count and bullish_count > neutral_count:
         direction = "bullish"
-        confidence = bullish_count / total
     elif bearish_count > bullish_count and bearish_count > neutral_count:
         direction = "bearish"
-        confidence = bearish_count / total
     elif neutral_count > bullish_count and neutral_count > bearish_count:
         # True neutral plurality
         direction = "neutral"
-        confidence = 0.0
     else:
-        # Tie — let caller resolve via last-known bias
+        # Tie — let caller resolve via last-known bias.  Confidence is the
+        # share of the strongest camp, so a resolved signal still carries
+        # meaningful strength instead of collapsing to zero.
         direction = None
-        confidence = 0.0
+    confidence = max_count / total if total else 0.0
 
     bullish_reasons = [r for d, r in zip(directions, reasons) if d == "bullish"]
     bearish_reasons = [r for d, r in zip(directions, reasons) if d == "bearish"]
@@ -487,33 +507,25 @@ def _safe_report(ticker: str, reason: str) -> AgentReport:
     )
 
 
-async def _analyze(ticker: str) -> AgentReport:
+async def _analyze(ticker: str, as_of_date: date | None = None) -> AgentReport:
     """Async core: fetch latest indicators + price, evaluate, return report."""
     log = logger.bind(agent_id="technical_analyst", ticker=ticker)
     log.info("technical_analysis_start")
 
     try:
         async with get_session() as session:
-            row = await get_latest_indicators(session, ticker)
-            close = await _get_latest_close(session, ticker)
+            row = await get_latest_indicators(session, ticker, as_of_date=as_of_date)
+            close = await _get_latest_close(session, ticker, as_of_date=as_of_date)
 
-            if row is None or close is None:
-                log.warning(
-                    "technical_analysis_missing_data",
-                    row_exists=row is not None,
-                    close_exists=close is not None,
-                )
-                return _safe_report(
-                    ticker, f"No indicator or price data available for {ticker}."
-                )
-
-            direction, confidence, reasoning = _evaluate(row, close, ticker)
+            obv_sma_20 = await _get_obv_sma_20(session, ticker, as_of_date=as_of_date)
+            direction, confidence, reasoning = _evaluate(row, close, ticker, obv_sma_20)
             if direction is None:
-                # Tie — resolve via last-known bias from persisted cycles
+                # Tie — resolve via last-known bias from persisted cycles.
+                # Preserve the plurality-share confidence computed above so the
+                # resolved signal is not reported as zero-confidence.
                 direction = await _fetch_last_known_bias(session, ticker)
                 if direction is None:
                     direction = "neutral"
-                confidence = 0.0
 
             # Cache the final direction for future tie resolution
             _LAST_BIAS_CACHE[ticker] = direction
@@ -528,11 +540,28 @@ async def _analyze(ticker: str) -> AgentReport:
             return report
 
     except Exception:
-        log.error("technical_analysis_failed")
+        log.exception("technical_analysis_failed", ticker=ticker)
         return _safe_report(ticker, f"Technical analysis failed for {ticker}; returning neutral.")
 
 
-async def _get_latest_close(session: AsyncSession, ticker: str) -> float | None:
+async def _get_obv_sma_20(session: AsyncSession, ticker: str, as_of_date: date | None = None) -> float | None:
+    """Calculate the 20-day simple moving average of OBV."""
+    query = (
+        select(IndicatorRow.obv)
+        .where(IndicatorRow.ticker == ticker)
+    )
+    if as_of_date is not None:
+        query = query.where(IndicatorRow.date <= as_of_date)
+    query = query.order_by(IndicatorRow.date.desc()).limit(20)
+    result = await session.execute(query)
+    obvs = result.scalars().all()
+    valid_obvs = [o for o in obvs if o is not None]
+    if len(valid_obvs) < 10:
+        return None
+    return float(sum(valid_obvs) / len(valid_obvs))
+
+
+async def _get_latest_close(session: AsyncSession, ticker: str, as_of_date: date | None = None) -> float | None:
     """Fetch the latest present closing price for a ticker."""
     query = (
         select(OhlcvRow.close)
@@ -540,19 +569,29 @@ async def _get_latest_close(session: AsyncSession, ticker: str) -> float | None:
             OhlcvRow.ticker == ticker,
             OhlcvRow.status == GapStatus.PRESENT,
         )
-        .order_by(OhlcvRow.date.desc())
-        .limit(1)
     )
+    if as_of_date is not None:
+        query = query.where(OhlcvRow.date <= as_of_date)
+    query = query.order_by(OhlcvRow.date.desc()).limit(1)
     result = await session.execute(query)
     return result.scalar_one_or_none()
 
 
-def technical_analyst(ticker: str) -> AgentReport:
+def technical_analyst(ticker: str, as_of_date: date | None = None) -> AgentReport:
     """Synchronous entry point used by the orchestration graph.
 
     Bridges the sync LangGraph node execution to the async analysis core.
+    A dedicated thread is used when a loop is already running so we never
+    schedule a coroutine on the same loop we are blocking (which would
+    deadlock and emit "never awaited" RuntimeWarnings).
     """
-    return asyncio.run(_analyze(ticker))
+    coro = _analyze(ticker, as_of_date=as_of_date)
+    try:
+        return asyncio.run(coro)
+    except RuntimeError:
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, coro).result()
 
 
 # ---------------------------------------------------------------------------

@@ -7,6 +7,8 @@ get_logger() for module-level logger access.
 from collections.abc import Callable
 from typing import Any
 
+import sys
+
 import structlog
 
 __all__ = ["configure_logging", "get_logger"]
@@ -55,6 +57,9 @@ def configure_logging(level: str = "INFO", json_output: bool = True) -> None:
         renderer: Any = structlog.processors.JSONRenderer()
     else:
         renderer = structlog.dev.ConsoleRenderer()
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
 
     structlog.configure_once(
         processors=[

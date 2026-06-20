@@ -19,7 +19,7 @@ import structlog
 from transformers import pipeline
 
 from fin_prediction.config.settings import ModelRoutingSettings
-from fin_prediction.data.news.client import NewsApiClient
+from fin_prediction.data.news.client import FinnhubClient
 from fin_prediction.data.news.models import Article
 from fin_prediction.orchestration.blackboard import AgentReport
 from fin_prediction.orchestration.registry import register_agent
@@ -39,13 +39,14 @@ ScoredArticle = namedtuple("ScoredArticle", ["article", "direction", "confidence
 # ---------------------------------------------------------------------------
 
 
-def _safe_report(ticker: str, reason: str) -> AgentReport:
+def _safe_report(ticker: str, reason: str, disabled: bool = False) -> AgentReport:
     """Return a safe neutral report with the given reasoning text."""
     return AgentReport(
         agent_id="sentiment_analyst",
         direction="neutral",
         confidence=0.0,
         reasoning=reason,
+        disabled=disabled,
     )
 
 
@@ -236,16 +237,19 @@ def _aggregate(
 ) -> tuple[str, float, str]:
     """Aggregate per-article direction/confidence into a single signal.
 
-    Direction is chosen by plurality vote; ties resolve to "neutral".
+    Direction is chosen by confidence-weighted vote; ties resolve to "neutral".
     Confidence is the simple average of per-article confidence scores.
     """
     if not scored_articles:
         return "neutral", 0.0, "No articles available for sentiment aggregation."
 
-    counts = Counter(scored.direction for scored in scored_articles)
-    bullish = counts.get("bullish", 0)
-    bearish = counts.get("bearish", 0)
-    neutral = counts.get("neutral", 0)
+    direction_weights = {"bullish": 0.0, "bearish": 0.0, "neutral": 0.0}
+    for scored in scored_articles:
+        direction_weights[scored.direction] = direction_weights.get(scored.direction, 0.0) + scored.confidence
+
+    bullish = direction_weights.get("bullish", 0.0)
+    bearish = direction_weights.get("bearish", 0.0)
+    neutral = direction_weights.get("neutral", 0.0)
 
     if bullish > bearish and bullish > neutral:
         direction = "bullish"
@@ -271,17 +275,24 @@ def _aggregate(
 # ---------------------------------------------------------------------------
 
 
-async def _analyze(ticker: str) -> AgentReport:
+async def _analyze(ticker: str, as_of_date=None) -> AgentReport:
     """Async core: fetch news, classify articles, aggregate, return report."""
     log = logger.bind(agent_id="sentiment_analyst", ticker=ticker)
     log.info("sentiment_analysis_start")
 
     try:
-        api_key = os.environ["NEWSAPI_KEY"]
-        client = NewsApiClient(api_key=api_key)
+        api_key = os.environ.get("FINNHUB_API_KEY")
+        if not api_key:
+            return _safe_report(
+                ticker,
+                "FINNHUB_API_KEY not set; skipping sentiment analysis.",
+                disabled=True,
+            )
+
+        client = FinnhubClient(api_key=api_key)
 
         try:
-            articles = await client.fetch_articles(ticker)
+            articles = await client.fetch_articles(ticker, as_of_date=as_of_date)
         finally:
             await client.close()
 
@@ -304,7 +315,9 @@ async def _analyze(ticker: str) -> AgentReport:
     except Exception:
         log.exception("sentiment_analysis_failed", ticker=ticker)
         return _safe_report(
-            ticker, f"Sentiment analysis failed for {ticker}; returning neutral."
+            ticker,
+            f"Sentiment analysis failed for {ticker}; returning neutral.",
+            disabled=True,
         )
 
 
@@ -313,18 +326,23 @@ async def _analyze(ticker: str) -> AgentReport:
 # ---------------------------------------------------------------------------
 
 
-def sentiment_analyst(ticker: str) -> AgentReport:
+def sentiment_analyst(ticker: str, as_of_date=None) -> AgentReport:
     """Synchronous entry point used by the orchestration graph.
 
     Bridges the sync LangGraph node execution to the async analysis core.
-    Detects a running event loop to avoid RuntimeError from
-    asyncio.run() when called from an async context.
+    A dedicated thread is used when a loop is already running so we never
+    schedule a coroutine on the same loop we are blocking (which would
+    deadlock and emit "never awaited" RuntimeWarnings).
     """
+    coro = _analyze(ticker, as_of_date=as_of_date)
     try:
-        loop = asyncio.get_running_loop()
+        return asyncio.run(coro)
     except RuntimeError:
-        return asyncio.run(_analyze(ticker))
-    return asyncio.run_coroutine_threadsafe(_analyze(ticker), loop).result()
+        # Already inside a running event loop; execute the coroutine in a
+        # fresh thread with its own event loop to keep this call synchronous.
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, coro).result()
 
 
 # ---------------------------------------------------------------------------

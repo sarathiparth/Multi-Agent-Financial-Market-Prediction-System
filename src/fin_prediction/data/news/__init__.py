@@ -1,6 +1,6 @@
-"""News data package — Article model and NewsAPI client."""
+"""News data package — Article model and Finnhub client."""
 
-from fin_prediction.data.news.client import NewsApiClient, NewsApiError
+from fin_prediction.data.news.client import FinnhubClient, FinnhubError
 from fin_prediction.data.news.models import Article
 
-__all__ = ["Article", "NewsApiClient", "NewsApiError"]
+__all__ = ["Article", "FinnhubClient", "FinnhubError"]

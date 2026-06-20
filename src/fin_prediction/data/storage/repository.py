@@ -285,12 +285,14 @@ async def store_gap_markers(
 async def get_latest_indicators(
     session: AsyncSession,
     ticker: str,
+    as_of_date: date | None = None,
 ) -> IndicatorRow | None:
     """Fetch the most recent IndicatorRow for a ticker.
 
     Args:
         session: Active async database session.
         ticker: Ticker symbol to query.
+        as_of_date: Optional date filter — only return rows with date <= as_of_date.
 
     Returns:
         The latest IndicatorRow ordered by date descending, or None if
@@ -299,9 +301,10 @@ async def get_latest_indicators(
     query = (
         select(IndicatorRow)
         .where(IndicatorRow.ticker == ticker)
-        .order_by(IndicatorRow.date.desc())
-        .limit(1)
     )
+    if as_of_date is not None:
+        query = query.where(IndicatorRow.date <= as_of_date)
+    query = query.order_by(IndicatorRow.date.desc()).limit(1)
     result = await session.execute(query)
     return result.scalar_one_or_none()
 

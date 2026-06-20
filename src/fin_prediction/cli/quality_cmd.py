@@ -15,9 +15,9 @@ from rich.style import Style
 from rich.table import Table
 
 from fin_prediction.config.settings import Settings
-from fin_prediction.data.storage.engine import close_engine, init_engine, session_factory
+from fin_prediction.data.storage.engine import close_engine, get_session, init_engine
 from fin_prediction.data.storage.repository import count_gaps, get_ticker_coverage
-from fin_prediction.logging.config import configure_logging
+from fin_prediction.log_config.config import configure_logging
 
 logger = structlog.get_logger("fin_prediction")
 console = Console()
@@ -31,7 +31,7 @@ async def _generate_quality_report(
     await init_engine(settings)
     results = []
     try:
-        async with session_factory() as session:
+        async with get_session() as session:
             for ticker in tickers:
                 coverage = await get_ticker_coverage(session, ticker)
                 total = coverage.get("total_days", 0)
@@ -75,10 +75,10 @@ def quality_report_cmd(
         help="Comma-separated tickers (default: all from config)",
     ),
     config_path: str = typer.Option(
-        "config/default.yaml",
+        None,
         "--config",
         "-c",
-        help="Path to config file",
+        help="Path to configuration directory",
     ),
 ) -> None:
     """Show data quality report per ticker: coverage %, gaps, date ranges, availability."""

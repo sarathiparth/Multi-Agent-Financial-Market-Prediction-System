@@ -1,0 +1,70 @@
+database:
+  host: localhost
+  port: 5432
+  user: finpred
+  password: finpred_dev
+  dbname: fin_prediction
+
+ingestion:
+  rate_limit_delay: 4
+  max_retries: 3
+  backoff_base: 1
+  backoff_max: 4
+  default_backfill_years: 5
+  min_lookback_days: 504
+  user_agent: fin-prediction/2.0.0 (quantitative research platform)
+
+indicators:
+  min_lookback_days: 504
+
+features:
+  momentum_windows: [5, 10, 20, 60, 120]
+  volatility_windows: [10, 20, 60]
+  volume_windows: [5, 10, 20]
+  regime_windows: [20, 60, 120]
+
+models:
+  default: lightgbm
+  task: classification
+  available:
+    - logistic
+    - ridge
+    - random_forest
+    - xgboost
+    - lightgbm
+
+labels:
+  default_scheme: fwd_ret_5d
+  horizons: [5, 10, 20]
+
+validation:
+  method: walk_forward
+  min_train_size: 504
+  test_size: 63
+  step_size: 21
+  purge: 5
+  embargo: 5
+  expanding: true
+
+portfolio:
+  method: vol_target
+  vol_target: 0.10
+  max_weight: 0.25
+  min_weight: 0.0
+  rebalance_frequency: 21
+
+calibration:
+  method: isotonic
+  target_ece: 0.05
+
+logging:
+  level: INFO
+  json_output: true
+
+model_routing:
+  fast_model: ollama:llama3
+  reasoning_model: ollama:phi3
+  enabled: true
+
+exchange: XNYS
+timezone: America/New_York

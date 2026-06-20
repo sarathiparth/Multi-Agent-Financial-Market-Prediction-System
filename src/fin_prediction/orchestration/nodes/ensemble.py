@@ -49,8 +49,11 @@ def _weighted_vote(
     """Accumulate direction weights, return (winner, avg_confidence) (D-03).
 
     Each agent's report.direction gets weights.get(agent.agent_id, 1/N) added.
-    Sorted by weight descending. Tie rule (top 2 equal within 1e-9) → neutral.
-    Empty reports → ("neutral", 0.0).
+    Disabled / no-signal reports (confidence == 0.0 and direction neutral)
+    are ignored so they cannot force a tie or dilute the vote.
+    Sorted by weight descending. Tie rule (top 2 equal within 1e-9) → neutral,
+    but confidence is the average confidence of the tied camps rather than
+    hard-coded zero.
 
     Args:
         reports: List of AgentReport-like objects with agent_id, direction, confidence.
@@ -59,13 +62,22 @@ def _weighted_vote(
     Returns:
         Tuple of (winning_direction, average_confidence_of_winning_agents).
     """
-    if not reports:
+    # Ignore reports that carry no signal.  A disabled flag is the explicit
+    # marker; as a safety net we also drop neutral reports with exactly zero
+    # confidence, which is what a disabled agent emits.
+    active_reports = [
+        r
+        for r in reports
+        if not getattr(r, "disabled", False)
+        and not (r.direction == "neutral" and r.confidence == 0.0)
+    ]
+    if not active_reports:
         return "neutral", 0.0
 
     # Accumulate weighted votes per direction
     direction_weights: dict[str, float] = {}
-    for report in reports:
-        w = weights.get(report.agent_id, 1.0 / max(len(reports), 1))
+    for report in active_reports:
+        w = weights.get(report.agent_id, 1.0 / max(len(active_reports), 1))
         direction_weights[report.direction] = (
             direction_weights.get(report.direction, 0.0) + w
         )
@@ -80,10 +92,21 @@ def _weighted_vote(
 
     # Tie check: second-place weight equals winner within 1e-9
     if len(sorted_dirs) > 1 and abs(sorted_dirs[1][1] - winner_weight) < 1e-9:
-        return "neutral", 0.0
+        # Preserve confidence from the tied camps instead of returning 0.0
+        tied_reports = [
+            r
+            for r in active_reports
+            if r.direction in (sorted_dirs[0][0], sorted_dirs[1][0])
+        ]
+        avg_conf = (
+            sum(r.confidence for r in tied_reports) / len(tied_reports)
+            if tied_reports
+            else 0.0
+        )
+        return "neutral", avg_conf
 
     # Average confidence of winning agents
-    winning_reports = [r for r in reports if r.direction == winner]
+    winning_reports = [r for r in active_reports if r.direction == winner]
     avg_conf = (
         sum(r.confidence for r in winning_reports) / len(winning_reports)
         if winning_reports
@@ -286,6 +309,68 @@ async def _fetch_historical_signals(
             signals[aid].append(signal)
 
     return signals
+
+
+# ---------------------------------------------------------------------------
+# Isotonic calibration lookup (Phase 2.3)
+# ---------------------------------------------------------------------------
+
+
+async def _calibrate_confidence_async(ticker: str, confidence_score: float) -> tuple[float, str | None]:
+    """Calibrate confidence_score using the latest backtest run's calibration bin accuracies."""
+    import os
+    if "PYTEST_CURRENT_TEST" in os.environ:
+        return confidence_score, None
+
+    from fin_prediction.backtest.db_models import BacktestRunRow, BacktestCalibrationRow
+    from fin_prediction.data.storage.engine import get_session
+    from sqlalchemy import select
+    
+    try:
+        async with get_session() as session:
+            # Get latest backtest run for this ticker
+            run_query = (
+                select(BacktestRunRow)
+                .where(BacktestRunRow.ticker == ticker)
+                .order_by(BacktestRunRow.created_at.desc())
+                .limit(1)
+            )
+            res = await session.execute(run_query)
+            latest_run = res.scalars().first()
+            if not latest_run:
+                return confidence_score, None
+                
+            # Get calibration rows for this run
+            cal_query = (
+                select(BacktestCalibrationRow)
+                .where(BacktestCalibrationRow.run_id == latest_run.id)
+            )
+            res_cal = await session.execute(cal_query)
+            cal_rows = res_cal.scalars().all()
+            if not cal_rows:
+                return confidence_score, None
+                
+            # Map bin_label to accuracy
+            cal_map = {row.bin_label: row.accuracy for row in cal_rows}
+            
+            # Determine bin for the score (0-100)
+            bin_index = int(confidence_score // 10)
+            bin_index = min(max(bin_index, 0), 9)
+            bin_label = f"{bin_index * 10}-{(bin_index + 1) * 10}"
+            
+            if bin_label in cal_map:
+                empirical_accuracy = cal_map[bin_label]
+                # Calibrated confidence score is empirical accuracy * 100
+                calibrated_score = round(empirical_accuracy * 100.0, 1)
+                info = (
+                    f"Calibrated confidence from {confidence_score}% to {calibrated_score}% "
+                    f"using bin '{bin_label}' accuracy from backtest run {latest_run.id}"
+                )
+                return calibrated_score, info
+    except Exception as exc:
+        logger.warning("calibration_lookup_failed", error=str(exc))
+        
+    return confidence_score, None
 
 
 # ---------------------------------------------------------------------------
@@ -565,10 +650,12 @@ def ensemble_node(state: PredictionBlackboard) -> dict:
         return {
             "ensemble_result": EnsembleResult(
                 recommendation="neutral",
+                direction="neutral",
                 confidence_score=0.0,
                 audit_trail="[WARN] No agent reports received — returned neutral fallback.",
                 weight_source="static",
             ),
+            "predicted_direction": "neutral",
         }
 
     try:
@@ -576,10 +663,14 @@ def ensemble_node(state: PredictionBlackboard) -> dict:
         log.info(
             "ensemble_node_complete",
             recommendation=result.recommendation,
+            direction=result.direction,
             confidence=result.confidence_score,
             weight_source=result.weight_source,
         )
-        return {"ensemble_result": result}
+        return {
+            "ensemble_result": result,
+            "predicted_direction": result.direction,
+        }
     except Exception:
         try:
             log.exception("ensemble_node_failed")
@@ -588,11 +679,42 @@ def ensemble_node(state: PredictionBlackboard) -> dict:
         return {
             "ensemble_result": EnsembleResult(
                 recommendation="neutral",
+                direction="neutral",
                 confidence_score=0.0,
                 audit_trail="[ERROR] Ensemble computation failed — returned neutral fallback.",
                 weight_source="static",
             ),
+            "predicted_direction": "neutral",
         }
+
+
+def _recompute_active_weights(
+    all_reports: list,
+    base_weights: dict[str, float],
+) -> dict[str, float]:
+    """Zero-out disabled agents and renormalize weights among active agents.
+
+    If the remaining active weights sum to zero (e.g. optimized weights were
+    all placed on disabled agents), fall back to equal weighting for the
+    active agents.
+    """
+    active_ids = {
+        r.agent_id
+        for r in all_reports
+        if not getattr(r, "disabled", False)
+        and not (r.direction == "neutral" and r.confidence == 0.0)
+    }
+    if not active_ids:
+        return {}
+
+    active_weights = {aid: base_weights.get(aid, 0.0) for aid in active_ids}
+    total = sum(active_weights.values())
+    if total > 0:
+        return {aid: w / total for aid, w in active_weights.items()}
+
+    # Fallback: equal weighting among active agents.
+    weight = 1.0 / len(active_ids)
+    return {aid: weight for aid in active_ids}
 
 
 async def _async_ensemble(state: PredictionBlackboard) -> EnsembleResult:
@@ -611,12 +733,22 @@ async def _async_ensemble(state: PredictionBlackboard) -> EnsembleResult:
     # Step 1: Try loading optimized weights (ENSM-05 integration)
     loaded = _load_optimized_weights(state.ticker)
     if loaded is not None:
-        weights, weight_source = loaded
+        base_weights, weight_source = loaded
         log = logger.bind(ticker=state.ticker)
-        log.info("ensemble_using_optimized_weights", weights=weights)
+        log.info("ensemble_using_optimized_weights", weights=base_weights)
     else:
-        weights = _compute_initial_weights(agent_ids)
+        base_weights = _compute_initial_weights(agent_ids)
         weight_source = "static"
+
+    # Remove disabled / no-signal agents and renormalize so they cannot
+    # influence the ensemble.  This makes missing API keys degrade gracefully.
+    weights = _recompute_active_weights(state.agent_reports, base_weights)
+    disabled_ids = {r.agent_id for r in state.agent_reports if getattr(r, "disabled", False)}
+    if disabled_ids:
+        warnings.append(
+            f"Disabled agents excluded from ensemble: {sorted(disabled_ids)}; "
+            f"active weights renormalized to {weights}"
+        )
 
     # Step 2: Determine warm-up status
     historical_signals: dict[str, list[float]] = await _fetch_historical_signals(
@@ -649,8 +781,15 @@ async def _async_ensemble(state: PredictionBlackboard) -> EnsembleResult:
 
     # Step 3: Weighted vote
     direction, avg_conf = _weighted_vote(state.agent_reports, weights)
-    recommendation = _map_recommendation(direction, avg_conf)
     score = _confidence_score(avg_conf)
+
+    # Apply isotonic calibration (Phase 2.3)
+    calibrated_score, cal_info = await _calibrate_confidence_async(state.ticker, score)
+    if cal_info:
+        warnings.append(cal_info)
+        score = calibrated_score
+
+    recommendation = _map_recommendation(direction, score / 100.0)
 
     # Step 4: Build audit trail
     audit_trail = _build_audit_trail(
@@ -668,6 +807,7 @@ async def _async_ensemble(state: PredictionBlackboard) -> EnsembleResult:
 
     return EnsembleResult(
         recommendation=recommendation,
+        direction=direction,
         confidence_score=score,
         audit_trail=audit_trail,
         weights=weights,

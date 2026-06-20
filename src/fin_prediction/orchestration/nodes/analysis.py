@@ -32,8 +32,9 @@ def route_to_agents(state) -> list[Send]:
         # Pass full state (as dict) so aggregate can reconstruct PredictionBlackboard
         return [Send("aggregate", state.model_dump() | {"agent_reports": []})]
 
+    as_of_date = getattr(state, "as_of_date", None)
     return [
-        Send("run_agent", {"ticker": state.ticker, "agent_id": agent_id})
+        Send("run_agent", {"ticker": state.ticker, "agent_id": agent_id, "as_of_date": as_of_date})
         for agent_id in agents
     ]
 
@@ -59,13 +60,21 @@ def run_agent(state: dict) -> dict:
     agent_id = state["agent_id"]
     agent_fn = agents[agent_id]
     ticker = state["ticker"]
+    as_of_date = state.get("as_of_date")
 
     log = logger.bind(agent_id=agent_id, ticker=ticker)
     log.info("agent_execution_start")
 
     try:
-        report = agent_fn(ticker)
+        if as_of_date is not None:
+            report = agent_fn(ticker, as_of_date=as_of_date)
+        else:
+            report = agent_fn(ticker)
         log.info("agent_execution_complete")
+        return {"agent_reports": [report]}
+    except TypeError:
+        log.warning("agent_does_not_accept_as_of_date", agent_id=agent_id)
+        report = agent_fn(ticker)
         return {"agent_reports": [report]}
     except Exception:
         log.error("agent_execution_failed")

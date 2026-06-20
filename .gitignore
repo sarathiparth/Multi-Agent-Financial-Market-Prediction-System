@@ -47,3 +47,9 @@ coverage.xml
 
 # Docker
 docker-data/
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+*.db
+*.sqlite

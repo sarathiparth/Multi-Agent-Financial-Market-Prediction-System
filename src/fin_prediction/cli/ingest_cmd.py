@@ -17,7 +17,7 @@ from rich.table import Table
 
 from fin_prediction.config.settings import Settings
 from fin_prediction.data.ingest.ingestion import run_ingestion
-from fin_prediction.logging.config import configure_logging
+from fin_prediction.log_config.config import configure_logging
 
 logger = structlog.get_logger("fin_prediction")
 console = Console()
@@ -36,7 +36,7 @@ def ingest_cmd(
         help="Force full historical backfill from default years",
     ),
     config: str = typer.Option(
-        "config",
+        None,
         "--config",
         "-c",
         help="Path to configuration directory",
@@ -54,7 +54,7 @@ def ingest_cmd(
     configure_logging(level="INFO", json_output=True)
 
     # 2. Load settings
-    config_path = Path(config)
+    config_path = Path(config) if config else None
     settings = Settings.load(config_dir=config_path)
 
     # 3. Parse tickers from option or settings

@@ -1,103 +1,79 @@
-"""Async SQLAlchemy engine singleton with session factory.
+"""Async SQLAlchemy session factory — per-scope engine lifecycle.
 
-Provides module-level async engine and session factory initialized at
-startup. All database operations throughout the application use this
-module to obtain sessions.
+Each call to get_session() creates its own engine bound to the current
+event loop. This avoids the multi-event-loop problem: graph nodes that
+call asyncio.run() create a new event loop each time; get_session()
+creates a fresh engine in that loop and disposes it on exit.
 
-Pattern: Singleton engine + async_sessionmaker per Pattern 1 from
-Research.md. No DI framework — simple and direct for Phase 1.
+init_engine / close_engine are no-ops retained for backward compat
+with code that explicitly initializes the engine at startup.
 
 Usage:
-    from fin_prediction.config.settings import Settings
-    from fin_prediction.data.storage.engine import init_engine, get_session
-
-    await init_engine(Settings.load())
     async with get_session() as session:
         result = await session.execute(...)
+
+    with get_sync_session(settings) as session:
+        result = session.execute(...)
 """
 
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+from sqlalchemy import create_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import Session
 
 from fin_prediction.config.settings import Settings
 
-# Module-level singleton state
-engine: AsyncEngine | None = None
-session_factory: async_sessionmaker[AsyncSession] | None = None
 
+async def init_engine(settings: Settings) -> None:
+    """No-op retained for backward compatibility.
 
-async def init_engine(settings: Settings) -> AsyncEngine:
-    """Create the async engine and session factory.
-
-    Call once at application startup. Creates the engine with connection
-    pooling and pre-ping health checks, then creates an async session
-    factory bound to it.
-
-    Args:
-        settings: Application settings containing database connection URL.
-
-    Returns:
-        The initialized AsyncEngine instance.
-
-    Raises:
-        Exception: If engine creation fails (delegates to SQLAlchemy).
+    get_session() now creates its own engine per scope.
     """
-    global engine, session_factory
-
-    engine = create_async_engine(
-        settings.database.url,
-        pool_size=10,
-        max_overflow=20,
-        pool_pre_ping=True,
-        pool_recycle=3600,
-        echo=getattr(settings.database, "echo", False),
-    )
-
-    session_factory = async_sessionmaker(
-        engine,
-        expire_on_commit=False,
-    )
-
-    return engine
 
 
 async def close_engine() -> None:
-    """Dispose of the engine and release all connections.
+    """No-op retained for backward compatibility.
 
-    Call once at application shutdown. Disposes of the connection pool
-    and resets the module-level engine to None.
+    get_session() now disposes its engine on scope exit.
     """
-    global engine, session_factory
-
-    if engine is not None:
-        await engine.dispose()
-        engine = None
-    session_factory = None
 
 
 @asynccontextmanager
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """Get a new session from the factory (async context manager).
+    """Get a new async session with a per-scope engine.
 
-    Yields a session from the factory. The session is automatically
-    closed when the context manager exits.
-
-    Yields:
-        An AsyncSession instance for database operations.
-
-    Raises:
-        RuntimeError: If the engine has not been initialized via
-                      init_engine() first.
+    Creates an engine and session factory, yields a session, then
+    disposes the engine on exit. Each asyncio.run() scope gets its
+    own engine bound to that scope's event loop.
     """
-    if session_factory is None:
-        raise RuntimeError("Engine not initialized. Call init_engine() first.")
+    settings = Settings.load()
+    engine = create_async_engine(
+        settings.database.url,
+        pool_size=5,
+        max_overflow=10,
+        pool_pre_ping=True,
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with factory() as session:
+            yield session
+    finally:
+        await engine.dispose()
 
-    async with session_factory() as session:
-        yield session
+
+def get_sync_session(settings: Settings) -> Session:
+    """Get a new sync session bound to a fresh sync engine.
+
+    Used by the backtest runner (fully synchronous). Creates a fresh
+    session; caller should close it when done.
+    """
+    sync_url = settings.database.url.replace("+asyncpg", "")
+    engine = create_engine(
+        sync_url,
+        pool_size=5,
+        max_overflow=10,
+        pool_pre_ping=True,
+    )
+    return Session(engine, expire_on_commit=False)
